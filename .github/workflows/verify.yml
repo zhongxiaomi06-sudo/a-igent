@@ -1,0 +1,46 @@
+name: Browser acceptance
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Prepare Chrome and build tools
+        run: |
+          chrome=$(command -v google-chrome)
+          "$chrome" --version
+          echo "AIGENT_CHROME=$chrome" >> "$GITHUB_ENV"
+          if ! fc-list :lang=zh | grep -q .; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq fonts-noto-cjk
+          fi
+          python3 -m venv "$RUNNER_TEMP/py"
+          "$RUNNER_TEMP/py/bin/python" -m pip install -q playwright==1.60.0
+          npm ci --include=dev --include=optional --no-audit --no-fund
+      - name: Verify source, runtime size and token fixtures
+        run: |
+          npm run build
+          git diff --exit-code --stat -- dist
+          npm test
+          node scripts/size.mjs
+          npm run bench
+      - name: Exercise SDK in desktop and touch contexts
+        run: "$RUNNER_TEMP/py/bin/python test/sdk.py"
+      - name: Install release with empty cache and test standalone SDK
+        run: |
+          sha256sum releases/*.tgz dist/a-igent-sdk.js
+          npm run test:e2e
+      - name: Record and follow both pinned public products
+        run: npm run test:products

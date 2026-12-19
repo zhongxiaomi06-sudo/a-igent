@@ -1,0 +1,40 @@
+{
+  "name": "a-igent",
+  "version": "0.2.0",
+  "description": "在自己的 Web 产品里演示一次，生成独立运行的交互式新手引导",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "a-igent": "./bin/a-igent.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/*.mjs",
+    "src/sdk/*.js",
+    "dist/*.js",
+    "skills/a-igent/SKILL.md"
+  ],
+  "bundleDependencies": ["playwright-core"],
+  "exports": {
+    ".": "./src/sdk/player.js",
+    "./recorder": "./src/sdk/recorder.js"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "npm run build",
+    "test": "node --test test/*.test.mjs",
+    "bench": "node scripts/tokens.mjs",
+    "test:e2e": "node test/e2e.mjs",
+    "test:products": "node test/products.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "gpt-tokenizer": "4.1.2"
+  }
+}
