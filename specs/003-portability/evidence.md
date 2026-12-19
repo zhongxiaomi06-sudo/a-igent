@@ -1,5 +1,18 @@
 # a-igent 0.2.0 跨项目验收
 
+## 发布核对
+
+[公开版本 v0.2.0](https://github.com/zhongxiaomi06-sudo/a-igent/releases/tag/v0.2.0) 与 [GitHub Actions 运行记录](https://github.com/zhongxiaomi06-sudo/a-igent/actions/runs/50474342920) 指向同一份 [受测源码](https://github.com/zhongxiaomi06-sudo/a-igent/commit/d38e60d862fd18ce15c372a87e7fd7167b92e488)。Ubuntu 24.04、Node 22 和 Chrome 158.0.8127.88 环境中，27 项 Node 测试、Python 浏览器回归、体积与 Token 样本、离线安装、单文件播放器和下列两款产品的四组场景均通过。
+
+发布后通过公开地址重新下载并逐字节比对。以下两份文件的 SHA-256 与 GitHub Actions 日志及 [校验文件](https://github.com/zhongxiaomi06-sudo/a-igent/releases/download/v0.2.0/SHA256SUMS) 一致。
+
+| 发布物 | SHA-256 |
+| --- | --- |
+| a-igent-0.2.0.tgz | `603ff89c748a44590bcdb7fc1adb2b3a8c4db1669771cb9ffac362fdee33ecc9` |
+| a-igent-sdk.js | `6a9b2cf419301078d0284b623709b435aa1ae9a59bdcd2dcd35aa1cd48c0c118` |
+
+在另一个空项目中从公开 Release URL 直接安装，确认 `status` 能识别 HTML 入口，`init` 生成项目技能，`play`、`validate` 和 `record` 均能导入。重新下载的包另跑一遍离线安装、录制、嵌入、独立播放器、重录和撤销，全部通过。
+
 ## 可复现的验证范围
 
 | 样本 | 操作 | 页面结果 |
