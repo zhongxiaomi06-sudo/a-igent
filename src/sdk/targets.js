@@ -10,7 +10,8 @@ const own = e => e.composedPath().some(node => node.hasAttribute?.('data-aigent'
 // Read only control names. Never inspect value, clipboard, keystrokes, query strings or HTML.
 function labelOf(node, explicitOnly = false) {
   const staticText = el => {
-    if (!el || el.matches(editable)) return '';
+    // A label linked by "for" may be outside the control's subtree.
+    if (!el || el.matches(editable) || el.closest(privateNodes)) return '';
     return [...el.childNodes].map(child => child.nodeType === 3 ? child.nodeValue :
       child.nodeType === 1 && !child.matches(editable + ',[aria-hidden=true],script,style,svg,[data-guide-ignore]')
         ? staticText(child) : '').join(' ');

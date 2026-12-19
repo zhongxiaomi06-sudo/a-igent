@@ -3,14 +3,16 @@ import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
 import {once} from 'node:events'
 import {mkdtemp,writeFile,readFile,access,rm,mkdir} from 'node:fs/promises'
-import {resolve,join} from 'node:path'
+import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {execFileSync} from 'node:child_process'
 import {chromium} from 'playwright-core'
+import {tarball} from '../scripts/release.mjs'
+import {checkInstalled} from './installed.mjs'
 
 const work=await mkdtemp(join(tmpdir(),'a-igent-test-'))
-const pack=resolve(process.argv[2]||'releases/a-igent-0.2.0.tgz')
+const pack=tarball(process.argv[2])
 const root=join(work,'app')
 await mkdir(root)
 const path=s=>join(root,s)
@@ -50,8 +52,7 @@ try{
   await writeFile(path('index.html'),original)
   execFileSync('npm',['install','--offline','--cache',join(work,'empty-cache'),'--no-audit','--no-fund','--ignore-scripts','-D',pack],{cwd:root,stdio:'pipe'})
   const pkg='node_modules/a-igent/'
-  for(const forbidden of ['legacy','node_modules/gpt-tokenizer','node_modules/esbuild','public','src/browser','test','server.mjs'])
-    assert.ok(!await exists(pkg+forbidden),forbidden)
+  checkInstalled(path(pkg))
   console.log('PASS offline install from tarball with an empty npm cache')
   assert.match(run(['init']),/SKILL/)
   assert.match(run(['init']),/SKILL/)

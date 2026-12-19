@@ -1,4 +1,4 @@
-# a-igent 0.2 · 开发者版
+# a-igent · Web 新手引导 SDK
 
 在自己的 Web 产品里演示一次。结束后，CLI 把操作变成访客可以逐步跟随的引导，写回这个项目。无需另开工作台、上传视频、配置 API Key 或常驻服务。
 
@@ -7,7 +7,7 @@
 要求 Node.js 22+，录制机已装桌面 Chrome 或 Chromium。在**要接入的项目根目录**安装一个开发包，启动项目原有的开发服务，用实际开发地址替换示例地址。
 
 ```sh
-npm install -D https://github.com/zhongxiaomi06-sudo/a-igent/releases/download/v0.2.0/a-igent-0.2.0.tgz
+npm install -D https://github.com/zhongxiaomi06-sudo/a-igent/releases/download/v0.2.1/a-igent-0.2.1.tgz
 npx a-igent record http://localhost:5173
 ```
 
@@ -16,7 +16,7 @@ npx a-igent record http://localhost:5173
 3. 刷新自己的产品页，点击「新手引导」。录制窗会关闭。页面脚本独立运行，无需再开 CLI。只在本地修改，并未代替你发布。
 4. 将生成的脚本和入口改动随自己的产品构建、发布。访客只需加载生成的 `a-igent.js`，不用安装开发包或浏览器扩展。
 
-可追加 `--title "报名指引" --intro "选一个场次，完成报名。"`。用 `AIGENT_CHROME` 指定本机浏览器路径。离线接入可以先[下载压缩包](./releases/a-igent-0.2.0.tgz)，再运行 `npm install -D ./a-igent-0.2.0.tgz`。包内已包含开发需要的 playwright-core，未发布到 npm 注册表。
+可追加 `--title "报名指引" --intro "选一个场次，完成报名。"`。用 `AIGENT_CHROME` 指定本机浏览器路径。离线接入可以先[下载压缩包](https://github.com/zhongxiaomi06-sudo/a-igent/releases/download/v0.2.1/a-igent-0.2.1.tgz)，再运行 `npm install -D ./a-igent-0.2.1.tgz`。包内已包含开发需要的 playwright-core，未发布到 npm 注册表。
 
 用两个公开产品副本验证了静态网站与 Vite 子路径部署。[验证步骤与范围](./specs/003-portability/evidence.md) · [查看自动化测试](https://github.com/zhongxiaomi06-sudo/a-igent/actions/workflows/verify.yml)
 
@@ -84,20 +84,26 @@ npx a-igent apply reply.txt
 
 ## 维护这个仓库
 
-在源码根目录运行。测试需要本机 Chrome、Python Playwright 和可用的 Chromium。开发依赖 esbuild 只用于打包，gpt-tokenizer 只用于测量。
+在源码根目录运行。完整验收使用 Node 22+、Python 3、Chrome、curl 和 tar。在 Linux 或 macOS 上把 `AIGENT_CHROME` 指向系统 Chrome 可执行文件，Python 和 Node 可共用同一浏览器。开发依赖 esbuild 只用于打包，gpt-tokenizer 只用于测量。
 
 ```sh
 npm ci
-npm run build
-npm test
-python3 test/sdk.py
-npm run bench
-node scripts/size.mjs
-npm pack --pack-destination releases
-npm run test:e2e
-npm run test:products
+python3 -m venv .tmp/py
+source .tmp/py/bin/activate
+python3 -m pip install playwright==1.60.0
+export AIGENT_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" # macOS
+# Linux 可改用 export AIGENT_CHROME="$(command -v google-chrome)"
+npm run verify
 ```
 
-端到端测试从压缩包在空缓存临时目录离线安装，使用合成报名项目。产品测试另需 curl、tar 和网络，下载两个固定公开版本与 Vite 依赖，在临时目录构建并用本机浏览器验证。不会把改动推回样本仓库。Python 测试可用 `AIGENT_CHROME` 复用系统 Chrome。
+| 命令 | 验证范围 |
+| --- | --- |
+| `npm run pack:release` | 校验清单、锁文件与 README 下载版本，构建后输出当前安装包、单文件 SDK 和 SHA256SUMS 到 `releases/` |
+| `npm run check` | 重新打包、单元测试、体积预算和 Token 基准，无需浏览器 |
+| `npm run verify` | 先跑 check，再验证 SDK、安装后的文件和实际页面录制、嵌入、回放与卸载 |
+
+核心模块在 `src/sdk/`，录制与播放入口分开打包。CLI 由 `bin/a-igent.mjs` 调用 `src/workflow.mjs`，录制会话在 `src/capture.mjs`，受管文件的接入和撤销在 `src/install.mjs`。不要直接编辑 `dist/` 下的构建文件。
+
+主分支自动运行完整验收，PR 跑快速检查，纯规格变更跳过。端到端测试从新包在空缓存临时目录离线安装，核对包内容和开发依赖边界。产品测试会下载两个固定公开版本与 Vite 依赖，在临时目录构建并用本机浏览器验证。不会把改动推回样本仓库。安装包仅随 GitHub Release 分发。
 
 项目内的 Spec Kit 脚本、模板与生成的开发技能沿用 [GitHub Spec Kit 许可](./.specify/LICENSE)。随包分发的 playwright-core 保留其 LICENSE、NOTICE 和第三方声明。

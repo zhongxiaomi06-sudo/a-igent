@@ -10,8 +10,10 @@ import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright-core'
 import * as y2k from './product-y2k.mjs'
 import * as vibe from './product-vibe.mjs'
+import {tarball} from '../scripts/release.mjs'
+import {checkInstalled} from './installed.mjs'
 
-const pack = resolve(process.argv[2] || 'releases/a-igent-0.2.0.tgz')
+const pack = tarball(process.argv[2])
 const work = await mkdtemp(join(tmpdir(),'a-igent-products-'))
 const hosts = [
   {name:'y2k-loop-lab', ref:'d82c6386bd51e05626df86b4a4d93e55cb7cbb7a', base:'/',
@@ -140,6 +142,7 @@ let browser
 try {
   await writeFile(join(work,'package.json'),'{"name":"consumer","private":true}')
   npm(work,'install','--offline','--cache',join(work,'empty-cache'),'--ignore-scripts','-D',pack)
+  checkInstalled(join(work,'node_modules/a-igent'))
   const {main}=await import(pathToFileURL(join(work,'node_modules/a-igent/bin/a-igent.mjs')))
   const options={headless:true}
   if(process.env.AIGENT_CHROME) options.executablePath=process.env.AIGENT_CHROME

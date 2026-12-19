@@ -4,7 +4,7 @@
 
 - 独立工程采用 Spec Kit 的 Codex 工作流。当前版本仅保留 CLI、SDK 与配套工具和验证资料。
 - 新版使用 Node.js CLI、项目内技能、录制器、只读定位和播放模块。导出物无需依赖 CLI、模型或运行中的管理服务。默认录制结束自动在目标项目本地写入，未做 npm 发布、公网部署或改动真实业务站点。
-- [本地 npm 包](../../releases/a-igent-0.2.0.tgz) 约 3.1 MB，包含开发时使用的 playwright-core，不含浏览器本体、esbuild 或分词器。已在全新临时目录、空 npm 缓存、离线且禁止安装脚本的条件下实际安装。Chrome/Chromium 使用本机已安装的版本。
+- [本地 npm 包](https://github.com/zhongxiaomi06-sudo/a-igent/releases/download/v0.2.0/a-igent-0.2.0.tgz) 约 3.1 MB，包含开发时使用的 playwright-core，不含浏览器本体、esbuild 或分词器。已在全新临时目录、空 npm 缓存、离线且禁止安装脚本的条件下实际安装。Chrome/Chromium 使用本机已安装的版本。
 - 录制使用独立浏览器会话，限本机开发地址和同一文档。用户亲自演示，业务点击依然会在站点生效。CLI 不调用模型，且不会自动发送网站内容。使用已有编程助手时该助手的对话、上下文、工具和回复仍有各自成本。
 
 ## 验证矩阵

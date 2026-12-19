@@ -315,6 +315,23 @@ def spa(page):
     print('Dynamically mounted form and reused SPA control on a new route OK')
 
 
+def ignored_labels(page):
+    for caption in [
+        '<div data-guide-ignore><label for="field">PRIVATE_SENTINEL</label></div>',
+        '<label for="field" data-guide-ignore>PRIVATE_SENTINEL</label>',
+        '<label for="field">公开字段<span data-guide-ignore>PRIVATE_SENTINEL</span></label>',
+    ]:
+        page.evaluate("""html => {
+          document.body.innerHTML = html + '<input id="field" placeholder="公开字段">'
+          window.session = Recorder.record()
+        }""", caption)
+        page.locator('#field').fill('INPUT_SENTINEL')
+        steps = page.evaluate('session.stop()')
+        assert len(steps) == 1 and steps[0]['label'] == '公开字段', steps
+        assert 'SENTINEL' not in json.dumps(steps), steps
+    print('Ignored labels and ancestors cannot name an external control')
+
+
 def private_edits(page):
     for markup, recorded in [
         ('<input id="field" type="password">', False),
@@ -380,6 +397,7 @@ if __name__ == '__main__':
         edge_cases(new_page(desktop, errors), guide)
         exact_labels(new_page(desktop, errors, True))
         spa(new_page(desktop, errors, True))
+        ignored_labels(new_page(desktop, errors, True))
         private_edits(new_page(desktop, errors, True))
         idle_and_cleanup(new_page(desktop, errors), guide)
         assert not errors, errors

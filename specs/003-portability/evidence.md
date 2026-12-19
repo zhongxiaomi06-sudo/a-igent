@@ -1,6 +1,12 @@
-# a-igent 0.2.0 跨项目验收
+# a-igent 跨项目验收
 
-## 发布核对
+## 0.2.1 录制隐私和发布一致性
+
+修复前，忽略区域的 label 如果通过 for 指向外部输入框，合成私密标记会写入教程的 label、signature 和 text。修复后标签自身、祖先或其中一段文字被标为忽略时，三个回归样本都只得到「公开字段」，不含输入内容或私密标记。旧教程不会被自动改写，先前录制过这类表单的作者应检查已有稿件，必要时重新录制。
+
+本地与主分支统一执行 `npm run verify`。版本来自 package.json。重新构建分发文件后，离线安装到空缓存目录，核对包版本、入口、依赖、源码与产物内容，随后再执行产品流程。将 0.2.0 压缩包交给 0.2.1 验收脚本，预期的版本不匹配错误在浏览器启动前发生。
+
+## 0.2.0 历史发布记录
 
 [公开版本 v0.2.0](https://github.com/zhongxiaomi06-sudo/a-igent/releases/tag/v0.2.0) 与 [GitHub Actions 运行记录](https://github.com/zhongxiaomi06-sudo/a-igent/actions/runs/50474342920) 指向同一份 [受测源码](https://github.com/zhongxiaomi06-sudo/a-igent/commit/d38e60d862fd18ce15c372a87e7fd7167b92e488)。Ubuntu 24.04、Node 22 和 Chrome 158.0.8127.88 环境中，27 项 Node 测试、Python 浏览器回归、体积与 Token 样本、离线安装、单文件播放器和下列两款产品的四组场景均通过。
 
@@ -26,10 +32,10 @@
 
 ## 复现
 
-使用 Node 22+、Chrome、Python Playwright 1.60.0。按 [README](../../README.md) 中的维护命令运行。工作流 [Browser acceptance](../../.github/workflows/verify.yml) 只手动启动，使用标准 Ubuntu 24.04、只读权限和 7 分钟上限。测试安装仓库随附的压缩包，不依赖 npm 注册表上的同名包。跨项目验证仅下载两个固定提交和 Vite 的锁定依赖，使用合成数据。样本的浏览器网络限制在临时本地站点。
+使用 Node 22+、Chrome、Python Playwright 1.60.0。按 [README](../../README.md) 中的维护命令运行。工作流 [Browser acceptance](../../.github/workflows/verify.yml) 在主分支运行完整验收，PR 运行快速检查，纯规格更新跳过。可手动触发完整验收，标准 Ubuntu 24.04、只读权限和 7 分钟上限。跨项目验证仅下载两个固定提交和 Vite 的锁定依赖，使用合成数据。样本的浏览器网络限制在临时本地站点。
 
 ## 成本与限制
 
-单文件浏览器模块为 12,580 B，gzip 5,753 B。固定四步引导含默认入口，gzip 6,831 B。播放和录制均无模型调用。分词对照和人工文案缓存范围见 [本地基准](../002-cli-guides/evidence.md)。
+0.2.1 单文件浏览器模块为 12,595 B，gzip 5,754 B。固定四步引导含默认入口，gzip 6,833 B。播放和录制均无模型调用。分词对照和人工文案缓存范围见 [本地基准](../002-cli-guides/evidence.md)。
 
 上述产品均为固定版本，结论仅覆盖列出的操作。触屏为 Chromium 模拟，未做 iOS、Android 真机、Safari 或真人新手可用性测试。VibePPT 验证到主题进入工作台，未验证实际生成幻灯片。未向样本仓库写入代码，未部署它们的线上站点。
