@@ -2,6 +2,21 @@
 
 ## 0.2.1 录制隐私和发布一致性
 
+[v0.2.1](https://github.com/zhongxiaomi06-sudo/a-igent/releases/tag/v0.2.1) 对应 [受测提交](https://github.com/zhongxiaomi06-sudo/a-igent/commit/2c30067289665be8c00bd53c4fb8e43e0858b75a)。本地和云端都已通过。
+
+| 验收入口 | 实测结果 |
+| --- | --- |
+| [主分支源码](https://github.com/zhongxiaomi06-sudo/a-igent/actions/runs/50475614705) | 27 项 Node 测试、Python 浏览器回归、打包、大小与分词基准、独立安装及下表的所有产品场景通过 |
+| [公开下载包](https://github.com/zhongxiaomi06-sudo/a-igent/actions/runs/50475654249) | 从 Release 重新下载、核对两个文件的 SHA-256、比对 SDK 构建内容、空缓存安装、独立播放、录制及两款产品共 18 次高亮核对全部通过 |
+| README 安装地址 | 在独立空项目中安装后，CLI 版本为 0.2.1，status、init 和已安装文件检查通过 |
+
+macOS 发布包与 Linux 在相同提交上另行打包的 tgz 校验值不同，尚未验证跨平台逐字节可复现构建。单文件 SDK 两端完全一致。实际下载文件应比对 [Release 的 SHA256SUMS](https://github.com/zhongxiaomi06-sudo/a-igent/releases/download/v0.2.1/SHA256SUMS)，云端另行直接对该下载包验收。
+
+| 公开文件 | SHA-256 |
+| --- | --- |
+| a-igent-0.2.1.tgz | `2a77cdc24c871c95ea2816e7eb378d842b20ca5fc37f8e5561c006022afeadfd` |
+| a-igent-sdk.js | `48c4b1629a32f55d57e45354b19f00e2aa0de0d9c806c4e567557d45f19d62f1` |
+
 修复前，忽略区域的 label 如果通过 for 指向外部输入框，合成私密标记会写入教程的 label、signature 和 text。修复后标签自身、祖先或其中一段文字被标为忽略时，三个回归样本都只得到「公开字段」，不含输入内容或私密标记。旧教程不会被自动改写，先前录制过这类表单的作者应检查已有稿件，必要时重新录制。
 
 本地与主分支统一执行 `npm run verify`。版本来自 package.json。重新构建分发文件后，离线安装到空缓存目录，核对包版本、入口、依赖、源码与产物内容，随后再执行产品流程。将 0.2.0 压缩包交给 0.2.1 验收脚本，预期的版本不匹配错误在浏览器启动前发生。
@@ -32,7 +47,7 @@
 
 ## 复现
 
-使用 Node 22+、Chrome、Python Playwright 1.60.0。按 [README](../../README.md) 中的维护命令运行。工作流 [Browser acceptance](../../.github/workflows/verify.yml) 在主分支运行完整验收，PR 运行快速检查，纯规格更新跳过。可手动触发完整验收，标准 Ubuntu 24.04、只读权限和 7 分钟上限。跨项目验证仅下载两个固定提交和 Vite 的锁定依赖，使用合成数据。样本的浏览器网络限制在临时本地站点。
+使用 Node 22+、Chrome、Python Playwright 1.60.0。按 [README](../../README.md) 中的维护命令运行。工作流 [Browser acceptance](../../.github/workflows/verify.yml) 在主分支运行完整验收，PR 运行快速检查，纯规格更新跳过。Release 发布后直接下载验收。手动重跑时选中 published 可验证对应版本的下载包。任务使用标准 Ubuntu 24.04、只读权限和 7 分钟上限。跨项目验证仅下载两个固定提交和 Vite 的锁定依赖，使用合成数据。样本的浏览器网络限制在临时本地站点。
 
 ## 成本与限制
 
