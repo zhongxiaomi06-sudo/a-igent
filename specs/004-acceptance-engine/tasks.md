@@ -11,6 +11,7 @@
 - [x] T009 运行 npm run verify，在 evidence.md 核验每条需求，完成收敛。
 - [x] T010 [US3] 首次窄屏验收发现项目栏折叠，增加两种宽度的路径对比和 src/sdk/overlay.js 条件展开提示，在 test/maoe.mjs 从默认首页验证。
 - [x] T011 [US2] 将不支持的交互、私密影子树、输入后动态标记和地址参数回显加入 src/browser/observe.js 与 test/acceptance.mjs 的拒绝或过滤范围。
+- [x] T012 [US2] PR 复查发现网址片段会回显到按钮，旧结果重绘也能通过自动验收。在 src/browser/observe.js 拦截并在 test/acceptance.mjs 验证失败不写入。保留手写 v1 教程的播放兼容性。
 
 T002、T003 可并行。T004–T006 组成验收命令。T007 依赖打包和 CLI。T009 最后运行。
 

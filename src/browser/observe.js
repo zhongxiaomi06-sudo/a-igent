@@ -4,13 +4,24 @@ import {record} from '../sdk/recorder.js'
 import {controls, matching, privateNodes, own} from '../sdk/targets.js'
 import {visible} from '../sdk/overlay.js'
 
+// Check reflected URL data in the browser only. Hash routers can put
+// query parameters behind '#', outside location.search.
+function addressValues() {
+  const hash = location.hash.slice(1)
+  const values = [...new URLSearchParams(location.search).values(),hash]
+  if (hash) {
+    const params = hash.slice(hash.indexOf('?') + 1)
+    values.push(...new URLSearchParams(params).values())
+    try { values.push(decodeURIComponent(hash)) } catch { /* retain raw fragment */ }
+  }
+  return values.filter(Boolean)
+}
+
 window.__aigentObserve = success => {
   delete window.__aigentObserve
   matching(success) // Validate CSS before the test can change product state.
   let before, problem
-  // Compare only in this page. A site may echo an initial query parameter
-  // into a button label before the mutation guard starts observing changes.
-  const query = [...new URLSearchParams(location.search).values()].filter(Boolean)
+  const initial = addressValues()
   const guard = new AbortController()
   for (const name of ['click','input','change']) {
     window.addEventListener(name, event => {
@@ -26,18 +37,20 @@ window.__aigentObserve = success => {
   }, {capture:true, signal:guard.signal})
   const observer = record({allowLateMarkers:false, onStep(index, step, {unique}) {
     if (!unique) problem = 'ambiguous'
-    if (query.some(value => [step.label,step.selector].some(text =>
+    if ([...initial,...addressValues()].some(value => [step.label,step.selector].some(text =>
       text === value || (value.length >= 3 && text.includes(value))))) problem = 'private'
     if (index >= 300) problem = 'limit'
-    before = new Set(matching(success).filter(visible))
+    // A framework can redraw the previous receipt as a brand-new DOM node.
+    // Require an actual transition from absent/hidden to visible at acceptance.
+    before = matching(success).some(visible)
   }})
   function check() {
     if (problem) return problem
-    if (!before) return 'empty'
+    if (before === undefined) return 'empty'
+    if (before) return 'stale'
     const found = matching(success)
     if (found.length > 1) return 'multiple'
     if (!visible(found[0])) return 'missing'
-    if (before.has(found[0])) return 'stale'
     return 'passed'
   }
   return {

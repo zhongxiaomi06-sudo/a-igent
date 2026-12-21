@@ -43,6 +43,8 @@ if (mode === 'marker') {
   }
 }
 if (mode === 'reflected') send.textContent = new URLSearchParams(location.search).get('token')
+if (mode === 'fragment') send.textContent = location.hash.slice(1)
+if (mode === 'fragment-param') send.textContent = new URLSearchParams(location.hash.split('?')[1]).get('code')
 if (mode === 'unmapped') {
   const div = document.createElement('div')
   div.id = 'send'
@@ -54,7 +56,7 @@ if (mode === 'duplicate-target') send.after(send.cloneNode(true))
 document.querySelector('#open').onclick = () => {
   document.cookie = 'acceptance_session=1; Path=/'
   form.hidden = false
-  if (mode === 'stale') {
+  if (mode === 'stale' || mode === 'redraw') {
     receipt.textContent = '已报名 PRIVATE_INPUT'
     receipt.hidden = false
   }
@@ -62,6 +64,7 @@ document.querySelector('#open').onclick = () => {
 form.onsubmit = event => {
   event.preventDefault()
   if (mode === 'stale') return
+  if (mode === 'redraw') return receipt.replaceWith(receipt.cloneNode(true))
   setTimeout(() => {
     receipt.textContent = '已报名 ' + document.querySelector('#nickname').value
     receipt.hidden = false
@@ -165,7 +168,8 @@ try {
 
   function execute(mode) {
     requests.length = 0
-    const overrides = mode ? {AIGENT_URL:url+'&mode='+mode} : {}
+    const hash = mode === 'fragment-param' ? '#/join?code=PRIVATE%5FHASH' : '#PRIVATE_HASH'
+    const overrides = mode ? {AIGENT_URL:url+'&mode='+mode+hash} : {}
     return run('npm',['run','acceptance'],overrides)
   }
   async function accept() {
@@ -229,9 +233,12 @@ export default async function (page) { ${showResult} }`)
   await reject('shadow',second,/私密/)
   await reject('marker',second,/不能唯一定位/)
   await reject('reflected',second,/私密/)
+  await reject('fragment',second,/私密/)
+  await reject('fragment-param',second,/私密/)
   await reject('unmapped',second,/没有可跟随/)
   await reject('keyboard',second,/按键提交/)
   await reject('stale',second,/已存在/)
+  await reject('redraw',second,/已存在/)
   await reject('duplicate-target',second,/不能唯一定位/)
   await reject('duplicate-result',second,/结果不唯一/)
   await reject('update-404',second,unavailable,404)
