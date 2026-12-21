@@ -1,4 +1,5 @@
 import { play } from '../sdk/player.js'
+import { stepsFor } from '../sdk/overlay.js'
 
 // This file is compiled separately. The only host data is the generated guide.
 const guide = __AIGENT_GUIDE__
@@ -53,7 +54,7 @@ function mount() {
     host.hidden=false
   }
   open.onclick=()=>{
-    show('操作引导 · '+guide.steps.length+' 步',guide.intro||'跟随高亮完成操作。你可以随时退出。','开始引导')
+    show('操作引导 · '+stepsFor(guide).length+' 步',guide.intro||'跟随高亮完成操作。你可以随时退出。','开始引导')
     start.focus({preventScroll:true})
   }
   close.onclick=()=>{collapse();open.focus({preventScroll:true})}

@@ -50,7 +50,7 @@ jobs:
       - name: Check proposed changes without third-party product builds
         if: github.event_name == 'pull_request'
         run: npm run check
-      - name: Verify package, SDK, and both pinned public products
+      - name: Verify package, acceptance engine, SDK and pinned public products
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !inputs.published
         run: npm run verify
       - name: Check public downloads and run the browser suites on the published package

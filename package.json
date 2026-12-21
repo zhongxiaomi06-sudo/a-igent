@@ -1,7 +1,7 @@
 {
   "name": "a-igent",
-  "version": "0.2.1",
-  "description": "在自己的 Web 产品里演示一次，生成独立运行的交互式新手引导",
+  "version": "0.3.0",
+  "description": "在 Web 验收通过后自动生成并嵌入可跟随的新手引导",
   "private": true,
   "type": "module",
   "engines": {
@@ -27,7 +27,9 @@
     "prepack": "npm run build",
     "pack:release": "node scripts/package.mjs",
     "check": "npm run pack:release && npm test && node scripts/size.mjs && npm run bench",
-    "verify": "npm run check && python3 test/sdk.py && npm run test:e2e && npm run test:products",
+    "verify": "npm run check && npm run test:acceptance && npm run test:maoe && python3 test/sdk.py && npm run test:e2e && npm run test:products",
+    "test:acceptance": "node test/acceptance.mjs",
+    "test:maoe": "node test/maoe.mjs",
     "test": "node --test test/*.test.mjs",
     "bench": "node scripts/tokens.mjs",
     "test:e2e": "node test/e2e.mjs",

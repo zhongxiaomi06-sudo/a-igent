@@ -193,7 +193,7 @@ function clearEmpty(root,dirs) {
   }
 }
 
-function commit(root,dirs,changes) {
+async function commit(root,dirs,changes,verify) {
   const created = [], done = []
   try {
     for (const name of dirs) {
@@ -205,6 +205,7 @@ function commit(root,dirs,changes) {
       change(root,name,from,to,mode)
       if (from!==to) done.push([name,to,from,mode])
     }
+    if (verify) await verify()
   } catch (error) {
     const conflicts = []
     for (const undo of done.reverse()) {
@@ -216,23 +217,23 @@ function commit(root,dirs,changes) {
   }
 }
 
-export async function install(root,js) {
+export async function install(root,js,verify) {
   if (typeof js!=='string' || !js.trim() || js.includes('\0') || !js.isWellFormed()) {
     throw Error('播放器脚本为空或无效。')
   }
   const {status,ownership,source,script,raw,edited} = prepare(root)
   const next = JSON.stringify({...ownership,sha256:digest(js)},null,2)+'\n'
-  commit(root,status.installed ? [] : ownership.dirs,[
+  await commit(root,status.installed ? [] : ownership.dirs,[
     [status.asset,script,js], [MANIFEST,raw,next],
     [status.entry,source,status.installed ? source : edited]
-  ])
+  ],verify)
   return {...status,installed:true}
 }
 
 export async function uninstall(root) {
   const {status,ownership,source,script,raw,edited} = prepare(root)
   if (status.installed) {
-    commit(root,[],[
+    await commit(root,[],[
       [status.entry,source,edited], [status.asset,script,null], [MANIFEST,raw,null]
     ])
     clearEmpty(root,ownership.dirs)

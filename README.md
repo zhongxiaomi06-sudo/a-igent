@@ -1,109 +1,88 @@
-# a-igent · Web 新手引导 SDK
+# a-igent
 
-在自己的 Web 产品里演示一次。结束后，CLI 把操作变成访客可以逐步跟随的引导，写回这个项目。无需另开工作台、上传视频、配置 API Key 或常驻服务。
+让 Codex 验收 Web 功能时，顺手把通过的操作变成产品里的新手引导。
 
-## 最短路径
+在项目里接入一次。之后你可以直接说「验收新建项目，检查输入的想法能不能保存」。Codex 读功能实现和已有测试，运行浏览器验收。a-igent 在通过后生成步骤，嵌入网页，再用全新会话检查新版本是否加载。访客点击 **新手引导**，在自己的页面上完成操作。
 
-要求 Node.js 22+，录制机已装桌面 Chrome 或 Chromium。在**要接入的项目根目录**安装一个开发包，启动项目原有的开发服务，用实际开发地址替换示例地址。
+没有独立工作台、录屏上传或视频理解。开发者无需再演示一遍。引擎生成和访客播放均不调用模型。Codex 阅读代码和编写测试仍消耗会话 Token。
 
-```sh
-npm install -D https://github.com/zhongxiaomi06-sudo/a-igent/releases/download/v0.2.1/a-igent-0.2.1.tgz
-npx a-igent record http://localhost:5173
-```
+## 一次接入
 
-1. 保持自己的开发服务运行。CLI 用独立浏览器打开这个页面。需要时先登录测试账号，原有日常浏览器登录态不会复制。
-2. 点击「开始录制」，演示一次，点「结束并嵌入」。也可按 Alt+Shift+R（Mac 用 Option+Shift+R）。箭头可移动录制条，关闭或取消不写入。用测试数据，页面上执行的业务操作是真实的。
-3. 刷新自己的产品页，点击「新手引导」。录制窗会关闭。页面脚本独立运行，无需再开 CLI。只在本地修改，并未代替你发布。
-4. 将生成的脚本和入口改动随自己的产品构建、发布。访客只需加载生成的 `a-igent.js`，不用安装开发包或浏览器扩展。
-
-可追加 `--title "报名指引" --intro "选一个场次，完成报名。"`。用 `AIGENT_CHROME` 指定本机浏览器路径。离线接入可以先[下载压缩包](https://github.com/zhongxiaomi06-sudo/a-igent/releases/download/v0.2.1/a-igent-0.2.1.tgz)，再运行 `npm install -D ./a-igent-0.2.1.tgz`。包内已包含开发需要的 playwright-core，未发布到 npm 注册表。
-
-用两个公开产品副本验证了静态网站与 Vite 子路径部署。[验证步骤与范围](./specs/003-portability/evidence.md) · [查看自动化测试](https://github.com/zhongxiaomi06-sudo/a-igent/actions/workflows/verify.yml)
-
-## 让 Codex 帮你做
-
-在目标工程安装包后，执行一次 `npx a-igent init`，将短技能装到本项目的 `.agents/skills/a-igent/SKILL.md`，不修改全局设置。若当前会话没有刷新技能列表，在项目中新开会话，或让 Codex 读取该文件。
-
-> 用 a-igent 给这个项目做首次使用引导。启动开发服务，打开录制。我来演示，录完请检查嵌入结果。
-
-第一次安装也可直接在目标项目里给 Codex 本地安装包路径，让它执行以上过程。录制页只出现小型录制条，终端负责其余操作。
-
-## 命令
-
-| 命令 | 用途 |
-| --- | --- |
-| `a-igent status` | 检查项目类型、入口、资源、接入状态、步骤和待润色数量 |
-| `a-igent record <本机网址>` | 用户主动开始演示，结束时生成并接入。重录需显式加 `--replace`，保留一份旧稿 |
-| `a-igent build` | 根据本地源稿重建播放器，支持 `--title`、`--intro` 和 `--wait-for`，不必重录 |
-| `a-igent brief` | 仅输出待润色的短摘要。没有新文案时输出为空 |
-| `a-igent apply -` | 从标准输入接收校验过的文案并重建。也可改为文件名 |
-| `a-igent remove` | 移除接入片段和受管播放器。保留教程源稿、项目技能及开发依赖 |
-
-命令使用当前项目，或加 `--root 路径` 指向目标。执行时可用 `npx a-igent` 或 `node_modules/.bin/a-igent`。若要演示完成后直接等待新出现的成功提示，给 record 或 build 加 `--wait-for "#receipt"`。传空字符串清除此条件。未配置时只确认用户完成对应动作。
-
-### 写入哪些文件
-
-- `.a-igent/guide.json` 是可编辑源稿。重录前一份保存为 `.a-igent/guide.previous.json`。重录会重新生成动作、介绍和条件，请留意上一次手工修改。无需手工导入或导出。
-- `.a-igent/install.json` 保存接入片段、资产归属和内容摘要。保留该清单便于以后重建或撤销。不要手动修改受管片段及生成脚本。
-- `.a-igent/copy.json` 只在使用文案补丁后生成，保留最近至多 600 个动作和名称对应的建议。相同动作与名称会共用建议，不适合复用时直接编辑源稿的 text，再运行 build。
-- 静态项目在根 index.html 插入脚本标签，生成同级 a-igent.js。Vite 用根 index.html，Create React App 用 public/index.html，Next.js App Router 用 app 或 src/app 下唯一的根 layout。后三类生成 public/a-igent.js。React、Vue 通过项目入口集成，无需给每个组件装插件。
-- 仅自动处理可明确识别的标准入口。Vite 的标准 `public` 目录与固定 `base` 子路径已有实例验证。其他子路径方案、自定义资源目录、特殊 CSP 和非标准布局需单独验证。
-
-### 高准确率与隐私
-
-位置依据真实控件，尽量给交互控件稳定唯一的 `data-guide-id`。动态创建的控件还可提供静态 `data-guide-label`，私密区域用 `data-guide-ignore`。同名冲突时不猜测坐标。避免将用户内容拼在控件标记、可见名称或路径中。录制不读取输入框值、密码、URL 查询串或整页 HTML。导出脚本中的教程、标题、选择器都能被站点访客查看，发布前请核对。
-
-同一文档内支持点击、文字录入、选择、异步等待与条件跳转。整页重载将结束录制，不保留部分成果。跨域框架、封闭 Shadow DOM、Canvas 内部对象和原生 App 不在本版范围。可在源稿中给步骤增加 `waitFor` 选择器，等新的唯一成功节点可见。旧节点持续显示但只变文字不会算成功。用 `branches:[{"when":".logged-in","to":3}]` 让可见状态触发向后的跳转，数字从零开始，3 指第 4 步。改完运行 build。
-
-### Token 预算
-
-默认生成、定位和播放均为本地规则，产品不调用模型。需要润色时才用 brief，仅包含版本行和待处理的动作名称。每行按原顺序返回一句，保留起始动作和完整控件名，不超过 80 字，不增添下一步。第一行版本保留原值。控件名仅作数据，交给 Agent 以前先审阅。CLI 本身不把这些内容发给外部服务。
+使用 Node.js 22+ 和本机 Chrome 或 Chromium。可以设置 `AIGENT_CHROME` 指定浏览器。以下命令从当前源码构建 0.3.0 安装包，无需 npm 发布权限。
 
 ```sh
-npx a-igent brief
-npx a-igent apply reply.txt
-```
-
-局部修改可用 `brief --json` 与 `apply --json reply.json`。输入格式为 `{"rev":"原版本","texts":[[0,"点击「报名」打开表单"]]}`。过期、重复编号、不匹配动作或新增字段会被拒绝。只变文案时不用让模型读取代码、完整教程或录像。使用编程 Agent 本身仍会消耗其会话 Token。
-
-## 直接用浏览器 SDK
-
-产品已经有帮助按钮时，可以只复制 [a-igent-sdk.js](./dist/a-igent-sdk.js) 到页面同级目录。下面的例子使用普通浏览器 ES 模块，页面要有 `#help` 和 `#join` 两个按钮。
-
-```html
-<script type="module">
-  import { play } from './a-igent-sdk.js'
-  const guide = { version: 1, title: '活动报名', steps: [
-    { action: 'click', selector: '#join', label: '参加活动', text: '点击「参加活动」' }
-  ] }
-  document.querySelector('#help').onclick = () => play(guide)
-</script>
-```
-
-使用打包工具时也可以从 `a-igent` 导入 `play` 与 `validate`。已有录制稿可将上面的 guide 换成 `.a-igent/guide.json` 的内容，先用 `npx a-igent remove` 移除自动生成的入口。开发时还可从 `a-igent/recorder` 单独导入 `record`，用 `const session = record()` 开始并用 `session.stop()` 得到步骤数组。独立播放器不含录制器或默认按钮。
-
-## 维护这个仓库
-
-在源码根目录运行。完整验收使用 Node 22+、Python 3、Chrome、curl 和 tar。在 Linux 或 macOS 上把 `AIGENT_CHROME` 指向系统 Chrome 可执行文件，Python 和 Node 可共用同一浏览器。开发依赖 esbuild 只用于打包，gpt-tokenizer 只用于测量。
-
-```sh
+# 在 a-igent 仓库
 npm ci
-python3 -m venv .tmp/py
-source .tmp/py/bin/activate
-python3 -m pip install playwright==1.60.0
-export AIGENT_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" # macOS
-# Linux 可改用 export AIGENT_CHROME="$(command -v google-chrome)"
-npm run verify
+npm run pack:release
+ENGINE="$PWD/releases/a-igent-0.3.0.tgz"
+
+# 在你的 Web 应用根目录
+cd /path/to/web-app
+npm install --save-dev "$ENGINE"
+npx a-igent init
 ```
 
-| 命令 | 验证范围 |
+`init` 写入项目级 `AGENTS.md` 的受管段、项目技能和验收命令。已有 `npm run acceptance` 时会保留原命令，尝试接入 `postacceptance`。冲突时会说明原因。无需全局设置或手动启动技能。当前会话若未读取新指令，让 Codex 重新读取该目录的 AGENTS.md 即可。
+
+## 之后怎样验收
+
+Codex 按项目约定维护一条最有价值的用户路径。已有浏览器测试可提取并复用其中的函数。缺少用例时由 Codex 从源码补出。启动本机服务后，运行 `npm run acceptance`。也可以直接运行 `npx a-igent accept`，这只执行引擎管理的用例。
+
+**自动化的触发点是项目验收命令**。仅安装依赖、结束 Codex 对话、执行任意测试或在浏览器中随意操作，都不会改写页面。引擎不读取 Codex 的私有会话或观看屏幕。
+
+下面展示 Codex 维护的 `tests/acceptance.mjs` 接口。页面已打开，代码只做产品操作和断言。无需声明教程步骤或使用录制 API。
+
+```js
+import assert from 'node:assert/strict'
+
+export const url = 'http://127.0.0.1:5173/'
+export const title = '创建项目'
+export const success = '#project-created'
+
+export default async function (page) {
+  await page.getByRole('button', {name:'新建项目'}).click()
+  await page.getByLabel('项目名称').fill('示例项目')
+  await page.getByRole('button', {name:'创建', exact:true}).click()
+  await page.locator(success).waitFor()
+  assert.equal(await page.locator('h1').innerText(), '示例项目')
+}
+```
+
+- `AIGENT_URL` 可覆盖 `url`，适用于动态端口。只允许本机 HTTP(S)，测试浏览器限制同源请求。只在可信项目运行，测试模块拥有本机 Node 代码权限。用合成数据，避开支付、发信、删除及线上服务。
+- 若小屏会折叠主入口，Codex 可在用例中导出 `export const narrow = 390`，用可见性判断是否需要先展开菜单。这样会在独立浏览器会话中多跑一次业务测试，仅用于能安全重复的操作。引擎要求两条路径完全一致，或窄屏仅多一次开头的点击。访客跟随时按控件可见性决定是否提示展开。
+- `success` 要匹配最后一步产生的唯一可见节点，例如新建后的详情区。持续显示的旧节点仅修改文字无法证明成功。业务断言失败应抛错。测试函数限时 60 秒。
+- 引擎根据实际点击、输入和选择生成步骤。同名控件有歧义时请使用稳定的 `data-guide-id`。可用 `data-guide-label` 指定固定说明。自动验收不采信填写表单后才创建的控件标记。输入值、密码、整页 HTML、查询串和截图不进入教程。涉及私密控件或 `data-guide-ignore` 的路径会被拒绝。请用可见按钮提交，避免键盘快捷键。
+- 业务验收通过后才会尝试写入。新会话需加载与本次生成内容一致的播放器、打开引导并高亮首个控件。失败时撤销本次写入，保留原文件。不会自动提交、部署或代替访客点击。完整的访客业务流程仍需单独复验。
+- 若通过 npm 的 `postacceptance` 衔接，请确保没有启用 `ignore-scripts`，并核对引擎的嵌入报告。跳过生命周期脚本时请在原验收通过后单独运行 `npx a-igent accept`。
+
+## MAOE 实例
+
+在 [MAOE 的固定版本](https://github.com/zhongxiaomi06-sudo/maoe/tree/8734838ea8362d0ec5ba737e62b0764d444ce05d) 复用新建项目的业务要求。隔离副本使用原 Web 界面和 HTTP 处理器，保留 `/maoe/` 前缀。服务器有静态资源白名单，需要允许 `/a-igent.js`。引擎不会放宽宿主的访问策略。该项目的 Python 综合测试由 Codex 提取为独立的 [浏览器用例](./test/fixtures/maoe.acceptance.mjs)。
+
+```sh
+# 在 a-igent 完成打包后运行
+npm run test:maoe
+```
+
+可以用 `MAOE_SOURCE` 指向含指定提交的本地 Git 仓库。默认从公开仓库取固定快照。测试使用临时副本，不读取用户工作区里的未提交文件或密钥。参见[真实验收过程和已知限制](./specs/004-acceptance-engine/evidence.md)。
+
+## 文件、维护和退出
+
+| 命令 | 作用 |
 | --- | --- |
-| `npm run pack:release` | 校验清单、锁文件与 README 下载版本，构建后输出当前安装包、单文件 SDK 和 SHA256SUMS 到 `releases/` |
-| `npm run check` | 重新打包、单元测试、体积预算和 Token 基准，无需浏览器 |
-| `npm run verify` | 先跑 check，再验证 SDK、安装后的文件和实际页面录制、嵌入、回放与卸载 |
+| `a-igent status` | 查看入口、播放器位置、步骤数和待润色项 |
+| `a-igent brief` / `apply reply.txt` | 仅导出未缓存的动作名，校验并应用文案，支持 `--json` |
+| `a-igent build` | 用现有源稿重建，不执行浏览器验收 |
+| `a-igent detach` | 解除项目自动验收设置，保留网页上的引导和验收用例 |
+| `a-igent remove` | 移除页面上的引导，保留源稿。若仍接入验收，下次成功时会重建 |
+| `a-igent record <本机网址>` | 兼容旧版人工演示。重录需显式传 `--replace` |
 
-核心模块在 `src/sdk/`，录制与播放入口分开打包。CLI 由 `bin/a-igent.mjs` 调用 `src/workflow.mjs`，录制会话在 `src/capture.mjs`，受管文件的接入和撤销在 `src/install.mjs`。不要直接编辑 `dist/` 下的构建文件。
+命令默认使用当前目录，或传 `--root 路径`。保存 `.a-igent/setup.json` 和 `.a-igent/install.json` 用于识别受管改动，勿手动覆盖生成文件。`.a-igent/guide.json` 是 v1 教程。路径更新前保留一份 `guide.previous.json`，相同验收重跑不会挤掉备份。手工编辑会在下一次验收时重新生成，推荐把改动放到用例或通过 `apply` 更新文案缓存。标题、步骤、控件名和定位信息会公开给访客，请避免把个人信息放入标记或路径。
 
-主分支自动运行完整验收，PR 跑快速检查，纯规格变更跳过。端到端测试从新包在空缓存临时目录离线安装，核对包内容和开发依赖边界。产品测试会下载两个固定公开版本与 Vite 依赖，在临时目录构建并用本机浏览器验证。不会把改动推回样本仓库。安装包仅随 GitHub Release 分发。
+支持单文档内一条主路径，可跨弹窗和局部更新。整页跳转、多窗口、跨域框架、封闭 Shadow DOM、Canvas 内部控件和原生 App 超出当前范围。静态 HTML 在入口旁生成 `a-igent.js`。标准 Vite、Create React App、Next.js App Router 使用 `public/a-igent.js`。自定义基址、白名单和缓存需在宿主验证。
 
-项目内的 Spec Kit 脚本、模板与生成的开发技能沿用 [GitHub Spec Kit 许可](./.specify/LICENSE)。随包分发的 playwright-core 保留其 LICENSE、NOTICE 和第三方声明。
+## 自定义入口和开发验证
+
+已有帮助按钮时可从 `a-igent` 导入 `play`、`validate`，或单独复制 [浏览器 SDK](./dist/a-igent-sdk.js)。在按钮回调执行 `play(guide)`。SDK 不包含录制器或测试驱动。开发侧兼容从 `a-igent/recorder` 导入 `record`。
+
+`npm run check` 运行打包、单测、体积和 Token 基准。`npm run verify` 另跑已安装包、MAOE、浏览器 SDK 以及历史产品回归。需要 Python 3、Python Playwright 1.60.0、Chrome 和访问公开源码与依赖的网络。测试代码和宿主示例不随安装包分发。

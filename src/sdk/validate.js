@@ -3,7 +3,7 @@ import { actions } from './targets.js';
 const object = v => v && typeof v === 'object' && !Array.isArray(v);
 const string = (v, max) => typeof v === 'string' && v.length <= max && !!v.trim();
 
-function checkCSS(css) {
+export function checkCSS(css) {
   if (!string(css, 512) || /\[\s*(?:value|href|src|action|formaction|style|srcdoc|nonce)\b|:visited|[?]/i.test(css)) {
     throw Error('请选择不含敏感属性的 CSS 定位');
   }
@@ -19,8 +19,10 @@ export function validate(guide) {
     throw Error('请使用 v1 教程，填写标题、简介不超过 1000 字并保留 1 至 300 步');
   }
   const fields = new Set(['action', 'selector', 'label', 'text', 'path', 'tag', 'signature', 'waitFor', 'branches']);
-  for (let i = 0; i < guide.steps.length; i++) {
-    const step = guide.steps[i];
+  if (guide.reveal !== undefined && (guide.reveal?.action !== 'click' || guide.reveal.waitFor != null ||
+      guide.reveal.branches != null || guide.steps.some(s => s?.branches != null))) throw Error('展开步骤有误');
+  for (let i = guide.reveal ? -1 : 0; i < guide.steps.length; i++) {
+    const step = i === -1 ? guide.reveal : guide.steps[i];
     if (!object(step) || !actions.includes(step.action) || !string(step.text, 1000) ||
         !string(step.label, 160) || Object.keys(step).some(k => !fields.has(k)) ||
         (step.path != null && (!string(step.path, 1024) || !/^\/[^?#]*$/.test(step.path))) ||

@@ -1,4 +1,11 @@
-import { controls, matching } from './targets.js';
+import { controls, matching, candidates } from './targets.js';
+
+export function stepsFor({steps,reveal}) {
+  if (!reveal) return steps;
+  const first = candidates(steps[0]);
+  return first.length < 2 && !visible(first[0]) && visible(candidates(reveal)[0])
+    ? [reveal,...steps] : steps;
+}
 
 function element(tag, cls, caption) {
   const el = document.createElement(tag);
