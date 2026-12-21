@@ -9,8 +9,7 @@ const read = path => readFileSync(join(root,path),'utf8')
 const lock = JSON.parse(read('package-lock.json'))
 assert.equal(lock.version,pkg.version,'lockfile version differs from package.json')
 assert.equal(lock.packages[''].version,pkg.version,'root package in lockfile is stale')
-const link = '/releases/download/v'+pkg.version+'/'+archive
-assert.ok(read('README.md').includes(link),'Update the README release URL to '+link)
+assert.ok(read('README.md').includes('releases/'+archive),'Update the README install path for '+archive)
 
 // Build the currently checked out source every time. Never reuse an existing archive.
 mkdirSync(output,{recursive:true})

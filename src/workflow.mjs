@@ -1,17 +1,19 @@
 import { readFile } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
-import { source, copyFile, previous, read, parse, stage, skillFile, writeFresh } from './files.mjs'
+import { source, copyFile, previous, read, parse, stage } from './files.mjs'
 import { validate } from './sdk/player.js'
 import { applyCopy, reuseCopy, makeBrief, parseReply } from './copy.mjs'
 import { inspect, install } from './install.mjs'
 import { capture } from './capture.mjs'
+import { runAcceptance } from './acceptance.mjs'
+export { setup as init, teardown as detach } from './setup.mjs'
 
 function checked(guide) {
   validate(guide)
-  if(Object.keys(guide).some(key=>!['version','title','intro','steps'].includes(key)))
+  if(Object.keys(guide).some(key=>!['version','title','intro','steps','reveal'].includes(key)))
     throw Error('教程含不支持的字段，已保留原文件。')
-  const {version,title,intro,steps}=guide
-  return {version,title,...(intro?{intro}:{}),steps}
+  const {version,title,intro,steps,reveal}=guide
+  return {version,title,...(intro?{intro}:{}),steps,...(reveal && {reveal})}
 }
 function successCondition(steps,selector) {
   if(selector===undefined)return
@@ -21,16 +23,9 @@ function successCondition(steps,selector) {
 }
 const serialize = value => JSON.stringify(value,null,2)+'\n'
 const digest = js => ({bytes:Buffer.byteLength(js),gzip:gzipSync(js).length})
-export async function init(root) {
-  const text = await readFile(new URL('../skills/a-igent/SKILL.md',import.meta.url),'utf8')
-  const old = await read(root,skillFile)
-  if (old!==null && old!==text) throw Error('项目已有不同版本的 Skill，未覆盖。')
-  if (old===null) await writeFresh(root,skillFile,text)
-  return skillFile
-}
 async function load(root,required=true) {
   const raw = await read(root,source)
-  if (raw===null && required) throw Error('还没有教程，请先运行 a-igent record <本地地址>。')
+  if (raw===null && required) throw Error('还没有教程，请先运行 a-igent accept。')
   const guide = raw===null ? null : checked(parse(raw,source))
   const stored = await read(root,copyFile)
   const cache = stored===null ? {} : parse(stored,copyFile)
@@ -46,14 +41,21 @@ export async function brief(root) {
   const {guide,cache}=await load(root)
   return makeBrief(guide,cache)
 }
-async function ship(root,before,guide,extra=[]) {
+async function ship(root,before,guide,extra=[],verify) {
   guide=checked(guide)
   const template=await readFile(new URL('../dist/player.js',import.meta.url),'utf8')
   const payload=JSON.stringify(guide).replaceAll('<','\\u003c')
   if(template.split('__AIGENT_GUIDE__').length!==2) throw Error('播放器模板损坏。')
   const js=template.replace('__AIGENT_GUIDE__',()=>payload)
-  const result=await stage(root,[...extra,[source,before,serialize(guide)]],()=>install(root,js))
-  return {...result,steps:guide.steps.length,...digest(js)}
+  const result=await stage(root,[...extra,[source,before,serialize(guide)]],
+    ()=>install(root,js,verify && (()=>verify(js))))
+  return {...result,steps:guide.steps.length,...(guide.reveal && {reveal:true}),...digest(js)}
+}
+export async function accept(root,driver={}) {
+  await inspect(root)
+  const state=await load(root,false)
+  return runAcceptance(root,driver,({steps,title,reveal},verify)=>
+    publish(root,state,steps,title ?? state.guide?.title ?? '新手引导',undefined,verify,reveal))
 }
 export async function record(root,url,options={},driver={}) {
   await inspect(root)
@@ -64,16 +66,19 @@ export async function record(root,url,options={},driver={}) {
   const steps=await capture(url,driver)
   if (!steps?.length||driver.signal?.aborted) return null
   successCondition(steps,options['wait-for'])
-  const intro=options.intro?.trim() ?? (steps.length>1 ?
+  return publish(root,{raw,guide:old,cache},steps,title,options.intro)
+}
+async function publish(root,{raw,guide:old,cache},steps,title,description,verify,reveal) {
+  const intro=description?.trim() ?? (reveal ? '跟随高亮完成操作。你可以随时退出。' : steps.length>1 ?
     '从「'+steps[0].label+'」开始，跟随提示完成 '+steps.length+' 步操作。' : steps[0].text)
-  const guide=reuseCopy(checked({version:1,title,intro,steps}),cache)
+  const guide=reuseCopy(checked({version:1,title,intro,steps,reveal}),cache)
   const backup=[]
-  if(old){
+  if(old && raw!==serialize(guide)){
     const existing=await read(root,previous)
     if(existing!==null) checked(parse(existing,previous))
     backup.push([previous,existing,raw])
   }
-  return ship(root,raw,guide,backup)
+  return ship(root,raw,guide,backup,verify)
 }
 export async function build(root,opts={}) {
   const {raw,guide,cache}=await load(root)

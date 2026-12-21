@@ -12,7 +12,7 @@ export function localAddress(value) {
   return url
 }
 
-async function executable(chromium) {
+export async function executable(chromium) {
   const paths = process.env.AIGENT_CHROME ? [process.env.AIGENT_CHROME] : [
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     resolve(homedir(), 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),

@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const out = new URL('../dist/', import.meta.url)
 await mkdir(out, { recursive: true })
-const bundles = await Promise.all(['author', 'player', 'a-igent-sdk'].map(async name => {
+const bundles = await Promise.all(['author', 'observe', 'player', 'a-igent-sdk'].map(async name => {
   const standalone = name === 'a-igent-sdk'
   const { outputFiles, metafile } = await build({
     absWorkingDir: root,
@@ -15,7 +15,7 @@ const bundles = await Promise.all(['author', 'player', 'a-igent-sdk'].map(async 
     minify: true, charset: 'utf8', legalComments: 'none', write: false, metafile: true
   })
   const js = outputFiles[0].text
-  if (name !== 'author') {
+  if (standalone || name === 'player') {
     if (Object.keys(metafile.inputs).some(p => /recorder|author|playwright|tokenizer|legacy/.test(p))) {
       throw Error('生产包含开发模块')
     }

@@ -1,4 +1,4 @@
-import { lstat, mkdir, readFile, rename, unlink, writeFile, realpath } from 'node:fs/promises'
+import { chmod, lstat, mkdir, readFile, rename, unlink, writeFile, realpath } from 'node:fs/promises'
 import { join, dirname } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
@@ -37,12 +37,15 @@ export function parse(text, name) {
 export async function writeFresh(root,name,text) {
   await writeFile(await file(root,name,true),text,{flag:'wx',mode:0o600})
 }
-async function replace(root,name,text) {
+async function replace(root,name,text,mode) {
   const path = await file(root,name,true)
   if (text===null) return unlink(path)
   const tmp=join(dirname(path),'.aigent-'+randomUUID()+'.tmp')
   await writeFile(tmp,text,{flag:'wx',mode:0o600})
-  try { await rename(tmp,path) }
+  try {
+    if (mode != null) await chmod(tmp,mode)
+    await rename(tmp,path)
+  }
   catch (err) { await unlink(tmp).catch(()=>{}); throw err }
 }
 
@@ -53,14 +56,15 @@ export async function stage(root, changes, action) {
     for (const [name,before,after] of changes) {
       if (await read(root,name)!==before) throw Error(name+' 已被其他进程修改，请重试。')
       if (before===after) continue
+      const mode = before === null ? null : (await lstat(await file(root,name))).mode & 0o777
       if (before===null) await writeFresh(root,name,after)
-      else await replace(root,name,after)
-      done.push([name,before,after])
+      else await replace(root,name,after,mode)
+      done.push([name,before,after,mode])
     }
     return await action()
   } catch (err) {
-    for (const [name,before,after] of done.reverse()) {
-      if (await read(root,name)===after) await replace(root,name,before)
+    for (const [name,before,after,mode] of done.reverse()) {
+      if (await read(root,name)===after) await replace(root,name,before,mode)
     }
     throw err
   }

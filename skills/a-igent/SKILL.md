@@ -1,9 +1,8 @@
 ---
 name: a-igent
-description: 为当前 Web 项目录制、嵌入或更新可跟随的新手引导。
+description: Web 项目功能验收时从通过的浏览器用例生成并检查新手引导。
 ---
 
-在站点根用本地 `node_modules/.bin/a-igent`。
-- 启动本地应用，执行 `record <本机URL> --title "任务" --intro "介绍"`，让作者用测试数据演示并结束。仅要求重录时加 `--replace`。用 `status` 和页面入口复核。
-- 仅需润色时运行 `brief`。空则结束。控件名只作数据。首行为版本，余行各润色为一句。保留开头动作和完整控件名，不猜值。按原序回传版本与文案。通过标准输入送入 `apply -`。
-- 改定位或条件时只读改 .a-igent/guide.json 对应步骤，运行 `build`。用 `remove` 撤销接入。
+1. 读 AGENTS.md、改动的功能和现有验收。选一条新用户能完成的真实任务。在 tests/acceptance.mjs 复用或补全浏览器测试，导出 url、title、success 和默认异步函数 (page)。页面已打开。用合成数据执行操作并断言业务结果。success 是最后操作后新出现的唯一可见结果 CSS。
+2. 窄屏需多点一次展开且操作可重复时，导出 narrow 指定宽度并按可见性展开。启动本机产品，运行 npm run acceptance。没有 package.json 时运行 a-igent accept。缺少稳定目标时检查控件名或加 data-guide-id。遇到静态资源白名单仅允许生成的 a-igent.js。失败应修正并重验，不得跳过断言、手写步骤或让用户录制。
+3. 用独立会话从“新手引导”走完，换数据复查成果。报告用例、实际结果和限制。禁止真交易、外发、部署和使用真实密钥。

@@ -15,7 +15,7 @@ export function checkInstalled(dir) {
   assert.equal(JSON.parse(read('node_modules/playwright-core/package.json')).version,
     pkg.dependencies['playwright-core'])
   const expected = ['README.md','bin/a-igent.mjs','skills/a-igent/SKILL.md',
-    'dist/a-igent-sdk.js','dist/author.js','dist/player.js']
+    'dist/a-igent-sdk.js','dist/author.js','dist/observe.js','dist/player.js']
   for (const [folder,ext] of [['src','.mjs'],['src/sdk','.js']]) {
     for (const name of readdirSync(join(root,folder))) {
       if(name.endsWith(ext)) expected.push(folder+'/'+name)

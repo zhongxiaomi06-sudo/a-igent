@@ -38,7 +38,7 @@ function controlOf(event) {
 
 // Track identities and mutation flags only. Text appearing during a recording
 // may echo input, including on controls other than the field that was edited.
-function descriptions(signal) {
+function descriptions(signal,allowLateMarkers) {
   const named = controls + ',[id],label';
   const known = new WeakSet(matching(named));
   const changedText = new WeakSet(), changedAttrs = new WeakMap();
@@ -76,7 +76,9 @@ function descriptions(signal) {
   watcher.observe(document, {subtree:true, childList:true, characterData:true,
     attributeFilter:['id','class','data-guide-id','data-testid','name','aria-label','title','placeholder','for','data-guide-label']});
   signal.addEventListener('abort', () => watcher.disconnect(), {once:true});
-  const stable = (node, key) => (known.has(node) || key === 'data-guide-id' || key === 'data-guide-label') &&
+  // Interactive authors may explicitly label late controls. Unattended
+  // acceptance cannot review such labels, which could reflect form content.
+  const stable = (node, key) => (known.has(node) || (allowLateMarkers && (key === 'data-guide-id' || key === 'data-guide-label'))) &&
     !changedAttrs.get(node)?.has(key);
   return el => {
     track(watcher.takeRecords());
@@ -91,10 +93,10 @@ function descriptions(signal) {
   };
 }
 
-export function record({ onStep } = {}) {
+export function record({ onStep, allowLateMarkers=true } = {}) {
   active?.();
   const steps = [], controller = new AbortController();
-  const describe = descriptions(controller.signal);
+  const describe = descriptions(controller.signal,allowLateMarkers);
   let lastInput;
   function capture(e) {
     const el = controlOf(e);

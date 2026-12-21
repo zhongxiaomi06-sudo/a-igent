@@ -1,5 +1,5 @@
 import { actions, interactive, matching, own, candidates, correct } from './targets.js';
-import { element, button, layer, viewport, visible, fit } from './overlay.js';
+import { element, button, layer, viewport, visible, fit, stepsFor } from './overlay.js';
 import { validate } from './validate.js';
 
 export { validate };
@@ -9,7 +9,7 @@ let active;
 export function play(guide, {onStep, onExit, onComplete, timeout = 3500, startAt = 0} = {}) {
   validate(guide);
   if (!Number.isInteger(startAt) || startAt < 0 || startAt >= guide.steps.length) throw Error('起始步骤超出教程范围');
-  const steps = structuredClone(guide.steps);
+  const steps = structuredClone(startAt ? guide.steps : stepsFor(guide));
   active?.();
   const controller = new AbortController();
   const {host, root} = layer();
