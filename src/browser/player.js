@@ -10,7 +10,7 @@ function mount() {
   host.setAttribute('data-aigent','guide')
   const root = host.attachShadow({mode:'open'})
   const css = document.createElement('style')
-  css.textContent = `
+  css.textContent = /* css */ `
     :host{all:initial!important;position:fixed!important;right:16px!important;bottom:max(16px,env(safe-area-inset-bottom))!important;z-index:2147483646!important;display:block!important;color:#242437!important;font:14px/1.55 system-ui,sans-serif!important;pointer-events:none!important}
     button,section{pointer-events:auto}
     :host([hidden]),[hidden]{display:none!important}

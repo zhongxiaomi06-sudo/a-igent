@@ -26,8 +26,10 @@
 
 使用 Node 22+、Chrome、Python 3 和 Python Playwright 1.60.0。执行 npm ci 和 npm run verify。只复现 MAOE 可先运行 npm run pack:release，再执行 npm run test:maoe。仓库测试使用 @playwright/test 1.66.1。该依赖只用于开发，未带入生产播放器。
 
-本机独立 SDK gzip 5,903 B，标准四步样例 7,089 B，MAOE 含折叠入口和业务结果条件 7,231 B。引擎和播放器的模型调用均为零。宿主测试的日志、报告及可选 trace 由项目管理，验收应使用合成数据。
+[首次云端检查](https://github.com/zhongxiaomi06-sudo/a-igent/actions/runs/50982378775) 在 51 项单测通过后发现平台压缩差异。本机 Node 24 复现标准四步样例为 7,173 B，超出 7 KiB。构建时改用已有的 esbuild 压缩静态样式，保留原测试与上限。复测独立 SDK 和标准四步样例分别为 5,898 B 和 7,048 B（Node 24），5,825 B 和 6,967 B（Node 26）。MAOE 额外包含窄屏入口和业务结果条件，Node 24 实测 7,209 B。
+
+引擎和播放器的模型调用均为零。宿主测试的日志、报告及可选 trace 由项目管理，验收应使用合成数据。
 
 模拟触控不等于手机真机测试。本轮覆盖单页、一个任务、最多两个宽度。入口只在挂载、视口变化和收起时检测下方控件，无法保证避让后续所有动态浮层。成功条件和公开标题需要在原验收里明确指定。Codex 不运行已接入命令时不会触发生成。
 
-[同仓库 PR 检查](https://github.com/zhongxiaomi06-sudo/a-igent/actions/workflows/verify.yml?query=branch%3A005-playwright-acceptance) 运行完整 verify。实际提交、云端结果和合并记录以 GitHub 对应 PR 为准。
+[同仓库 PR 检查](https://github.com/zhongxiaomi06-sudo/a-igent/pull/2/checks) 运行完整 verify。实际提交、云端结果和合并记录以 GitHub 对应 PR 为准。

@@ -16,6 +16,6 @@ const bytes=s=>({bytes:Buffer.byteLength(s),gzip:gzipSync(s).length})
 for(const js of [after,sdk])
   assert(!/开始录制|setInterval\(|__AIGENT_GUIDE__|fetch\(|playwright-core|MutationRecorder/.test(js))
 const result={fourStepGuide:bytes(after),standaloneSDK:bytes(sdk)}
+console.log(JSON.stringify(result,null,2))
 assert(result.fourStepGuide.gzip<=7*1024,'four-step guide exceeds 7 KiB gzip')
 assert(result.standaloneSDK.gzip<=6*1024,'SDK exceeds 6 KiB gzip')
-console.log(JSON.stringify(result,null,2))
