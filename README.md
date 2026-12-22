@@ -1,109 +1,162 @@
 # a-igent
 
-**Codex 跑完项目原有的 Web 验收，访客就能在产品里跟着高亮完成同一个任务。**
+**把浏览器验收测试变成网页里的新手引导。** a-igent 复用 Playwright 在浏览器里实际执行的操作。开发者只维护一份业务测试，访客在自己的页面上跟着高亮，亲手完成同一个任务。
 
-v0.4.0 直接复用 Playwright Test 或 Python 同步 Playwright 的操作和业务断言。接入时让 Codex 在原测试里标出一项任务和成功条件。之后改功能时只维护业务测试。无需再录制、上传视频、维护第二套引导脚本或打开管理后台。
+- **首次接入**　安装引擎，接入项目的 npm 验收命令，让 Codex 在原测试里标出任务起点和成功条件。
+- **日常开发**　运行接入过的命令，例如 `npm run test:e2e`。整套测试通过后，引擎自动生成、嵌入并逐步复验引导。
+- **产品更新**　如果流程多了一步，更新原测试再验收即可。无需录屏，也无需另写引导脚本。
 
-## 一次接入
+> **v0.4.0 使用主分支源码安装。** [Releases](https://github.com/zhongxiaomi06-sudo/a-igent/releases) 里的 v0.2.1 是旧版，不支持下面的验收流程。
 
-在 Node.js 22+ 环境构建本地安装包。下面假设应用已经用 `npm run test:e2e` 执行 `playwright test`，并有自己的浏览器和本机测试服务。
+## 访客会看到什么
+
+以 [MAOE](https://github.com/zhongxiaomi06-sudo/maoe/tree/8734838ea8362d0ec5ba737e62b0764d444ce05d) 为例。访客在页面右下角点 **新手引导 → 开始引导**，页面依次高亮真实控件。
+
+| 步骤 | 访客在 MAOE 里做什么 |
+| --- | --- |
+| 1 | 点击「新建项目」 |
+| 2 | 填写自己的项目名称 |
+| 3 | 写下自己的想法 |
+| 4 | 点击「开始梳理」，等项目正文出现 |
+
+窄屏上多一步「打开项目栏」。引导不会替访客点击或填入测试数据。访客只填空格就提交，表单会保持打开，引导也不会显示完成。
+
+在 MAOE 的测试副本里，桌面 4 步和模拟手机 5 步都已通过。换一组数据填写后刷新，项目名和正文仍然保留。[查看验收记录](./specs/005-playwright-acceptance/evidence.md)
+
+## 用 Codex 接入
+
+把「新建项目」换成你希望用户学会的任务，然后把这段话发给 Codex。
+
+> 请按 <https://github.com/zhongxiaomi06-sudo/a-igent> 的 README 接入引擎。复用「新建项目」的 Playwright 测试，保留原操作和断言，标记起点和成功条件。使用可重复的本地测试数据，跑原来的 npm 验收命令。确认引导已嵌入并通过复验，告诉我在哪里体验。不要另写引导脚本或部署应用。
+
+**还没有浏览器测试？** 先让 Codex 为这项功能补一条正常的业务验收。引擎需要看到浏览器实际完成任务，仅读取源码、安装依赖或结束一次 Codex 对话都不会生成引导。
+
+## 第一次接入需要改什么
+
+<details>
+<summary>展开查看安装命令和 Playwright Test 用例改动</summary>
+
+假设应用的 `package.json` 已有 `"test:e2e": "playwright test"`，并已配置本机测试地址、浏览器和 `@playwright/test`。如果你的脚本叫别的名字，把下文的 `test:e2e` 换成它。
+
+### 1. 安装并接入原命令
+
+使用 Node.js 22+。先在应用目录外构建安装包。
 
 ```sh
-# 在 a-igent 仓库
+git clone https://github.com/zhongxiaomi06-sudo/a-igent.git
+cd a-igent
 npm ci
 npm run pack:release
-ENGINE="$PWD/releases/a-igent-0.4.0.tgz"
+```
 
-# 在同一个终端切到 Web 应用
-cd /path/to/web-app
-npm install --save-dev "$ENGINE"
+把生成的 `releases/a-igent-0.4.0.tgz` 放到应用的 `vendor/` 目录（示例路径），确保团队和 CI 也能读到这个包。然后在**应用根目录**执行下面两行。
+
+```sh
+npm install --save-dev ./vendor/a-igent-0.4.0.tgz
 npx a-igent init --script test:e2e
 ```
 
-只有一个符合条件的 Playwright Test 脚本时，可直接运行 `npx a-igent init`。它保留命令名，包装原脚本，并写入项目级 `AGENTS.md` 受管段和项目技能。已有测试文件和 Playwright 配置保留原样。让 Codex 读取更新后的项目说明，完成下面这一步。
+`init` 将脚本内容改为 `a-igent run -- playwright test`，保留 `test:e2e` 这个名字，并写入项目的 `AGENTS.md` 和 Codex 技能说明。**它不会自动改测试文件。** 下一步需要由 Codex 或开发者标记用例。
 
-### 让 Codex 标记原用例
+### 2. 在原测试里标记一次
 
-可以直接告诉 Codex「在现有的新建项目验收中接入引导，保留测试里的操作和断言，跑原验收命令」。下面是对现有测试的全部改动示例。用例名会展示给访客。
+下面是根据[仓库集成测试](./test/playwright.mjs)简化的「活动报名」示例。改动只有导入、增加 `guide` 参数和调用一次 `guide()`。点击、填写和业务断言都沿用原测试。
 
 ```diff
--import {test,expect} from '@playwright/test'
-+import {test,expect} from 'a-igent/playwright'
+-import {test, expect} from '@playwright/test'
++import {test, expect} from 'a-igent/playwright'
 
--test('新建项目', async ({page}) => {
-+test('新建项目', async ({page,guide}) => {
+-test('活动报名', async ({page}) => {
++test('活动报名', async ({page, guide}) => {
    await page.goto('/')
-+  await guide('#project-created')
-   await page.getByRole('button',{name:'新建项目'}).click()
-   await page.getByLabel('名称').fill('示例项目')
-   await page.getByRole('button',{name:'保存'}).click()
-   await expect(page.locator('#project-created')).toHaveText('示例项目')
++  await guide('#receipt')
+   await page.getByRole('button', {name: '开始报名'}).click()
+   await page.getByLabel('昵称').fill('示例用户')
+   await page.locator('#send').click()
+   await expect(page.locator('#receipt')).toHaveText('报名成功')
  })
 ```
 
-在页面加载完成、目标操作开始之前调用一次 `guide`。传入最后一步之后才出现、唯一可见的结果 CSS。保留原业务断言来验证结果的内容。用例中的其他可见操作也会进入路径，准备工作放在标记之前。使用宿主的 [Playwright Test fixture](https://playwright.dev/docs/test-fixtures)，项目中需安装 `@playwright/test`，本仓库验证版本为 1.66.1。
+- **从哪里开始**由 `guide()` 的位置决定。把登录、准备数据和打开页面放在它之前。用例名「活动报名」会成为公开的引导标题。
+- **怎样算成功**由 `#receipt` 和原断言共同决定。提交前回执不可见，提交后选择器必须只匹配一个节点且它已可见。原断言继续检查内容是否为「报名成功」。
 
-### 以后照常验收
+</details>
+
+<details>
+<summary>Python 同步 Playwright 项目怎么接入（MAOE）</summary>
+
+按上方示例构建并安装引擎。在 Web 项目的 `package.json` 中用 `"test:e2e": "python3 ../tools/workspace_smoke.py"` 调用现有脚本，再运行 `npx a-igent init --script test:e2e`。接入后的 npm 命令会为脚本提供 `aigent` 模块路径。
+
+下面是 [MAOE 接入测试](./test/maoe.mjs) 对[上游用例](https://github.com/zhongxiaomi06-sudo/maoe/blob/8734838ea8362d0ec5ba737e62b0764d444ce05d/tools/workspace_smoke.py)的改动示意。`sidebar`、`form` 和 `read` 都来自原测试。
+
+```python
+from aigent import guide, replaying
+
+# 两轮都要打开本地页面，并准备好同样的初始状态
+with guide(page, title="新建项目",
+           success='#paper article.doc:has([data-do="draft"]) #part0 .textBlock'):
+    sidebar("new")
+    form(name="第二个项目", source="一次独立的尝试")
+    assert read()[0] == "一次独立的尝试"
+```
+
+Python 复验会重新启动整份脚本。若还有其他业务段落，用 `if not replaying():` 包住它们，避免重复执行。MAOE 的测试副本还把页面改为本机 HTTP 地址，并在静态资源白名单中允许 `a-igent.js`。
+
+</details>
+
+## 以后每次验收
+
+启动本机应用，沿用项目原来的命令。直接运行 `npx playwright test` 会绕过引擎。
 
 ```sh
 npm run test:e2e
 ```
 
-1. 完整执行原套件。只观察标记任务里的点击、填写和选择。整套测试通过、结果唯一且控件可定位后，生成候选引导。
-2. 临时嵌入页面，在新进程里重新运行标记的用例。检查实际加载的脚本内容，打开引导，按原测试操作，逐步核对高亮位置、顺序、完成状态和业务断言。
-3. 复验通过后保留嵌入。失败时命令返回非零，恢复本次更新前的受管文件。访客打开「新手引导」后自行操作。引擎不替访客点击，不会提交或部署应用。
+1. **先跑整套测试。** 引擎只从标记的任务提取点击、填写和选择操作。没有标记时会报错。整套通过后，才把引导写入应用。
+2. **再跟着引导走一遍。** 引擎在新进程里复跑任务，核对网页加载的脚本、每一步高亮的位置与顺序、最后的成功标志和业务断言。Playwright Test 复验只选中标记的用例。
+3. **确认结果。** 终端出现「整套验收和逐步引导复验通过 · 已嵌入」后，刷新任务所在页面即可体验。要让线上访客看到引导，仍需按应用原有流程发布。
 
-**自动触发点是接入的 npm 命令。** 仅安装包、直接运行原始 `playwright test` 或结束 Codex 对话都不会生成引导。引擎生成和访客播放均不调用模型。Codex 阅读源码、编写或调整测试仍消耗会话 Token。
+如果复验失败，引擎会尝试恢复本次修改的文件。**测试产生的业务数据不会回滚**，请使用能重复执行的隔离环境和模拟数据，避开真实支付、发信和删除操作。
 
-## Python 和真实 MAOE 验证
+## 当前支持范围
 
-Python 项目用 npm 脚本指向现有同步测试，例如 `"test:e2e": "python3 ../tools/workspace_smoke.py"`。显式运行 `npx a-igent init --script test:e2e`。由包装命令提供 Python 模块路径。用 `with guide(...)` 包住原测试片段，若综合脚本还有其他业务，用 `if not replaying():` 在第二轮跳过无关段落。两轮都要在独立会话中准备好相同的起点。
+| 关心的问题 | v0.4.0 的行为 |
+| --- | --- |
+| 能接哪些项目？ | 静态 HTML、标准 Vite、Create React App、Next.js App Router。仅在本机 HTTP(S) 页面验收，复验时页面必须能加载最新的同源脚本。 |
+| 支持哪些命令？ | `playwright test` 可带 `--workers=N`（正整数），或 `python` / `python3` 加一个相对路径脚本。使用没有前后钩子的独立 npm 脚本。 |
+| 能覆盖整个应用吗？ | 一次一条单页任务，支持一到两个不同宽度。窄屏可多一次开头的展开点击。整页跳转、多窗口、跨域框架、Canvas 内部控件和原生 App 暂不支持。 |
+| 会调用模型或保存输入吗？ | 引擎生成和播放均不调用模型，Codex 本身仍消耗 Token。引导不保存输入值。标题、控件名和定位信息会随网页公开，测试日志和 trace 由应用项目管理。 |
 
-```python
-from aigent import guide, replaying
+<details>
+<summary>生成的文件、维护命令与旧版迁移</summary>
 
-# page 已打开本地网页，下面的操作和断言沿用产品测试
-with guide(page, title="新建项目", success="#project-created"):
-    create_project("示例项目")
-    assert project_title() == "示例项目"
-```
+`.a-igent/guide.json` 保存步骤。静态 HTML 的播放器位于入口旁，其他受支持的项目使用 `public/a-igent.js`。引擎会在页面入口或根布局里插入脚本引用。保留 `.a-igent/setup.json` 和 `.a-igent/install.json`，引擎靠它们识别自己改过的内容。
 
-[MAOE 测试](./test/maoe.mjs) 在隔离副本中直接执行[上游 Python 原用例](https://github.com/zhongxiaomi06-sudo/maoe/blob/8734838ea8362d0ec5ba737e62b0764d444ce05d/tools/workspace_smoke.py)的新建项目段。适配测试地址和静态资源白名单，保留业务操作与断言。桌面按四步操作，窄屏还需先打开项目栏。额外的访客测试用另一组数据检查刷新后内容是否保留，独立于引导生成。
+| 在应用目录运行 | 效果 |
+| --- | --- |
+| `npx a-igent status` | 查看接入位置和步骤数 |
+| `npx a-igent build` | 从已有引导重建播放器，不执行浏览器验收 |
+| `npx a-igent brief` / `npx a-igent apply reply.txt` | 导出待润色的动作与控件名，应用文案并重建 |
+| `npx a-igent detach` | 撤销自动接入，保留页面引导和测试代码 |
+| `npx a-igent remove` | 从页面移除引导并保留源稿。仍接入验收时，下次成功会再次生成 |
+| `npx a-igent record <本机网址>` | 可选的手动演示入口 |
+
+彻底卸载前，先撤销接入并移除页面引导，再还原测试中的导入和标记。Python 脚本还需撤下 `replaying()` 分支。
+
+旧版 `a-igent accept` 仍读取 `tests/acceptance.mjs`，新访客复验只检查首步。迁移时用 `init --script` 指定现有验收命令。已有帮助按钮的产品也可以单独使用[浏览器 SDK](./dist/a-igent-sdk.js) 的 `play(guide)`。
+
+</details>
+
+<details>
+<summary>在 a-igent 仓库复现验收</summary>
+
+完成打包后，准备 Chrome、Python 3 和 Python Playwright 1.60.0。仓库的 Playwright Test 版本为 1.66.1。
 
 ```sh
-# 在 a-igent 已打包并准备好 Python Playwright 和 Chrome 后
 npm run test:playwright
 npm run test:maoe
 ```
 
-默认获取固定的公开快照。也可用 `MAOE_SOURCE` 指向含该提交的本地 Git 仓库，仅导出指定版本的文件。[验收记录与限制](./specs/005-playwright-acceptance/evidence.md)
+MAOE 测试默认下载固定的公开快照，也可以用 `MAOE_SOURCE` 指向含该提交的本地 Git 仓库。`npm run verify` 运行完整回归。
 
-## 接入边界
-
-- 原命令支持 `playwright test`（可带 `--workers=正整数`），或 `python`、`python3` 加单个相对路径脚本。使用没有前后钩子的独立脚本，预留两轮运行时间。无合适脚本时先让 Codex 补齐项目的正常浏览器测试。0.3 的 `tests/acceptance.mjs` 和 `a-igent accept` 保留兼容，仅检查新访客首步。迁移用 `init --script`。
-- 每次一个可重复的单页任务，支持一个或两个不同宽度。窄屏可多一次最前面的展开点击。用唯一控件名或稳定的 `data-guide-id`。静态 HTML 在入口旁生成 `a-igent.js`，标准 Vite、Create React App、Next.js App Router 使用 `public/a-igent.js`。宿主须允许同源脚本并在复验时提供新文件。
-- 仅用于可信的本机 HTTP(S) 测试和合成数据。任务会执行两次，宿主负责重置数据、隔离网络请求及管理测试日志和 trace。禁止真实交易、外发、生产写入和使用真实密钥。引擎不保存表单值、页面 HTML 或 URL 查询。标题、控件名、定位信息和成功条件会公开，使用固定、无敏感信息的标记。
-- 整页跳转、多窗口、跨域框架、封闭 Shadow DOM、Canvas 内部控件和原生 App 超出当前范围。移动宽度为浏览器模拟。收起的入口在挂载、改变视口和收起时尝试避开底部按钮，仍需检查动态布局。
-
-## 文件、维护和退出
-
-| 命令 | 作用 |
-| --- | --- |
-| `a-igent status` | 查看入口、播放器位置、步骤数和待润色项 |
-| `a-igent brief` / `apply reply.txt` | 仅导出未缓存的动作名，校验并应用文案，支持 `--json` |
-| `a-igent build` | 用现有源稿重建，不执行浏览器验收 |
-| `a-igent detach` | 解除项目自动验收设置，保留网页上的引导和验收用例 |
-| `a-igent remove` | 移除页面上的引导，保留源稿。若仍接入验收，下次成功时会重建 |
-| `a-igent record <本机网址>` | 兼容旧版人工演示。重录需显式传 `--replace` |
-
-`detach` 不改业务测试。彻底移除时由 Codex 撤下标记，恢复原测试导入，Python 还需去掉 `replaying()` 分支，再卸载依赖。
-
-命令默认使用当前目录，或传 `--root 路径`。保存 `.a-igent/setup.json` 和 `.a-igent/install.json` 用于识别受管改动，勿手动覆盖生成文件。`.a-igent/guide.json` 是 v1 教程。路径更新前保留一份 `guide.previous.json`，相同验收重跑不会挤掉备份。手工编辑会在下一次验收时重新生成，推荐把改动放到用例或通过 `apply` 更新文案缓存。标题、步骤、控件名和定位信息会公开给访客，请避免把个人信息放入标记或路径。
-
-支持单文档内一条主路径，可跨弹窗和局部更新。整页跳转、多窗口、跨域框架、封闭 Shadow DOM、Canvas 内部控件和原生 App 超出当前范围。静态 HTML 在入口旁生成 `a-igent.js`。标准 Vite、Create React App、Next.js App Router 使用 `public/a-igent.js`。自定义基址、白名单和缓存需在宿主验证。
-
-## 自定义入口和开发验证
-
-已有帮助按钮时可从 `a-igent` 导入 `play`、`validate`，或单独复制 [浏览器 SDK](./dist/a-igent-sdk.js)。在按钮回调执行 `play(guide)`。SDK 不包含录制器或测试驱动。开发侧兼容从 `a-igent/recorder` 导入 `record`。
-
-`npm run check` 运行打包、单测、体积和 Token 基准。`npm run verify` 另跑已安装包、MAOE、浏览器 SDK 以及历史产品回归。需要 Python 3、Python Playwright 1.60.0、Chrome 和访问公开源码与依赖的网络。测试代码和宿主示例不随安装包分发。
+</details>
