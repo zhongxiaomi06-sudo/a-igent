@@ -11,7 +11,7 @@
 使用 [公开提交 8734838](https://github.com/zhongxiaomi06-sudo/maoe/tree/8734838ea8362d0ec5ba737e62b0764d444ce05d) 的 web 和 tools/workspace_smoke.py。通过 Git 固定快照及从 GitHub 获取压缩包两条方式运行，均不读原项目工作区的未提交改动。没有复制凭据或改动 MAOE 仓库。
 
 1. 在隔离副本安装打包件并执行一次 `a-igent init`。宿主用 [MAOE 原 HTTP 处理器](https://github.com/zhongxiaomi06-sudo/maoe/blob/8734838ea8362d0ec5ba737e62b0764d444ce05d/web/http.mjs) 和 /maoe/ 前缀。测试启动器通过原有 assets 映射允许 /a-igent.js，仅提供本机 GET，保留原 CSP。正式接入此类服务器也需允许该脚本。
-2. 独立 Codex 会话只接收新建项目的目标、项目位置和本机地址。按项目指令阅读源码及旧 Python 验收，生成[浏览器验收用例](../../test/fixtures/maoe.acceptance.mjs)。检查项目名、项目目标、正文和本机保存状态。该测试没有教程步骤、录制开关或引擎 API。自动回归复用该用例，不需要重复调用 Codex。
+2. 独立 Codex 会话只接收新建项目的目标、项目位置和本机地址。按项目指令阅读源码及旧 Python 验收，生成[浏览器验收用例](https://github.com/zhongxiaomi06-sudo/a-igent/blob/4243e2a34287c662118a86ebb2457789abcd4149/test/fixtures/maoe.acceptance.mjs)。检查项目名、项目目标、正文和本机保存状态。该测试没有教程步骤、录制开关或引擎 API。自动回归复用该用例，不需要重复调用 Codex。
 3. 运行 `npm run acceptance`。引擎在全新浏览器会话执行浏览器用例，等待产品结果并检查页面嵌入。相同用例复验两次，源稿和播放器逐字节相同，入口只有一个。验收时的项目名和正文未进入源稿或播放器。
 4. [访客测试](../../test/maoe.mjs) 分别用全新会话在 1440 × 900 和 390 × 844 开始。点击实际引导，逐步核对高亮位置与真实控件的边界误差小于 2 CSS 像素，换数据输入并提交。独立核对页面标题、正文、刷新后的内容和浏览器错误。
 5. 在另一新会话提交全空格的想法。宿主拒绝提交，弹窗仍在，原项目标题保留，引导等待并提示重试。解除自动验收和页面接入后核对入口文件与原文一致。

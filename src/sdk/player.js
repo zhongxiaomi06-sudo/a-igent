@@ -196,7 +196,9 @@ export function play(guide, {onStep, onExit, onComplete, timeout = 3500, startAt
     tick();
     // Some custom controls dispatch change without moving focus from the text field.
     const next = steps[index + 1];
-    if (entered && !step.waitFor && !step.branches?.length && next?.action === e.type &&
+    // A select emits input before change, even if the text field kept focus.
+    if (entered && !step.waitFor && !step.branches?.length &&
+        (next?.action === e.type || (next?.action === 'change' && e.type === 'input')) &&
         !target?.contains(e.target) && candidates(next)[0]?.contains(e.target)) accept();
     if (!target || !target.contains(e.target)) return;
     const child = e.target.closest?.(interactive);
@@ -209,7 +211,7 @@ export function play(guide, {onStep, onExit, onComplete, timeout = 3500, startAt
   }
 
   const events = { capture:true, signal:controller.signal };
-  for (const name of [...actions, 'focusout']) window.addEventListener(name, handle, events);
+  for (const name of [...actions, 'focusin', 'focusout']) window.addEventListener(name, handle, events);
   window.addEventListener('keydown', e => { if (e.key === 'Escape') stop(); }, events);
   for (const name of ['scroll','resize','load','transitionend','transitioncancel','animationend','pageshow','popstate','hashchange']) {
     window.addEventListener(name, schedule, events);

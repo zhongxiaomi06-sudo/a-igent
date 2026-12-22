@@ -20,7 +20,9 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    timeout-minutes: 12
+    env:
+      FULL: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -32,26 +34,26 @@ jobs:
       - name: Install pinned development dependencies
         run: npm ci --include=dev --include=optional --no-audit --no-fund
       - name: Prepare Chrome
-        if: github.event_name != 'pull_request'
+        if: env.FULL == 'true'
         run: |
           chrome=$(command -v google-chrome)
           "$chrome" --version
           echo "AIGENT_CHROME=$chrome" >> "$GITHUB_ENV"
           if [ -z "$(fc-list :lang=zh)" ]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq fonts-noto-cjk
+            sudo timeout 90 apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 update -qq
+            sudo timeout 90 apt-get -o Acquire::Retries=1 install -y -qq fonts-noto-cjk
           fi
-      - name: Prepare Python for full source verification
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !inputs.published
+      - name: Prepare Python for MAOE and the SDK
+        if: env.FULL == 'true'
         run: |
           python3 -m venv "$RUNNER_TEMP/py"
           "$RUNNER_TEMP/py/bin/python" -m pip install -q playwright==1.60.0
           echo "$RUNNER_TEMP/py/bin" >> "$GITHUB_PATH"
       - name: Check proposed changes without third-party product builds
-        if: github.event_name == 'pull_request'
+        if: env.FULL != 'true'
         run: npm run check
       - name: Verify package, acceptance engine, SDK and pinned public products
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !inputs.published
+        if: env.FULL == 'true' && github.event_name != 'release' && !inputs.published
         run: npm run verify
       - name: Check public downloads and run the browser suites on the published package
         if: github.event_name == 'release' || inputs.published

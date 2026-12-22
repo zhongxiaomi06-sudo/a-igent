@@ -6,6 +6,7 @@ import { applyCopy, reuseCopy, makeBrief, parseReply } from './copy.mjs'
 import { inspect, install } from './install.mjs'
 import { capture } from './capture.mjs'
 import { runAcceptance } from './acceptance.mjs'
+import { runSuite } from './runner.mjs'
 export { setup as init, teardown as detach } from './setup.mjs'
 
 function checked(guide) {
@@ -50,6 +51,12 @@ async function ship(root,before,guide,extra=[],verify) {
   const result=await stage(root,[...extra,[source,before,serialize(guide)]],
     ()=>install(root,js,verify && (()=>verify(js))))
   return {...result,steps:guide.steps.length,...(guide.reveal && {reveal:true}),...digest(js)}
+}
+export async function run(root,argv,driver={}) {
+  await inspect(root)
+  const state=await load(root,false)
+  return runSuite(root,argv,driver,({steps,title,reveal},verify)=>
+    publish(root,state,steps,title,undefined,verify,reveal))
 }
 export async function accept(root,driver={}) {
   await inspect(root)
