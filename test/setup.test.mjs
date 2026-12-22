@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile} from 'node:fs/promises'
 import {dirname, join} from 'node:path'
 import {tmpdir} from 'node:os'
-import {setup, teardown} from '../src/setup.mjs'
+import {setup, teardown, commandKind} from '../src/setup.mjs'
 import {skillFile} from '../src/files.mjs'
 
 const agents='AGENTS.md', pkg='package.json', meta='.a-igent/setup.json'
@@ -177,4 +177,136 @@ test('setup and detach never follow a symlink at a managed path',async t=>{
   await assert.rejects(teardown(root),/符号链接/)
   assert.equal(await read('other/file'),'safe')
   assert.equal(await read(skillFile),skill)
+})
+
+const prefix='a-igent run -- '
+const withScripts=scripts=>JSON.stringify({scripts})
+
+test('run accepts only complete Playwright suites or a single Python script',()=>{
+  assert.equal(commandKind(['playwright','test']),'playwright')
+  assert.equal(commandKind(['playwright','test','--workers=2']),'playwright')
+  assert.equal(commandKind(['python3','../tools/workspace_smoke.py']),'python')
+  assert.equal(commandKind(['python','./test.py']),'python')
+  for(const argv of [null,[],['playwright'],['playwright','test','--workers=1','--workers=2'],
+    ['playwright','test','--workers=0'],['playwright','test','--workers=1\n'],
+    ['playwright','test','--grep','smoke'],['playwright','test','one.spec.js'],
+    ['python','-c','print(1)'],['python3','-cprint.py'],['python','a.py','arg'],
+    ['python','bad;\nfile.py'],['python',['test.py']],['node','test.js']])
+    assert.throws(()=>commandKind(argv))
+})
+
+test('auto-select one Playwright suite and preserve raw JSON, local edits and the original command',async t=>{
+  const original='\uFEFF{\r\n\t"scripts" : { "test:e2e": "playwright\\u0020test  --workers=1", "build": "vite" }\r\n}\r\n'
+  const {root,path,read,write,list}=await fixture(t,{[pkg]:original,[agents]:'Local.\r\n'})
+  assert.match(await setup(root),/npm run test:e2e/)
+  const wrapped=original.replace('playwright',prefix+'playwright')
+  assert.equal(await read(pkg),wrapped)
+  const text=await read(agents)
+  for(const word of ['npm run test:e2e','安全重复','两次','独立','跟随','失败','合成数据','a-igent/playwright'])
+    assert.ok(text.includes(word),word)
+  assert.doesNotMatch(text,/tests\/acceptance\.mjs|npm run acceptance|(?<!\r)\n/)
+  const stamps=()=>Promise.all([agents,pkg,skillFile,meta].map(async name=>(await stat(path(name))).ino))
+  const installed=await stamps()
+  await setup(root)
+  await setup(root,{script:'test:e2e'})
+  assert.deepEqual(await stamps(),installed)
+  await write(pkg,wrapped.replace('vite','playwright test'))
+  await write(agents,text+'Extra.\r\n')
+  await setup(root)
+  await teardown(root)
+  assert.equal(await read(pkg),original.replace('vite','playwright test'))
+  assert.equal(await read(agents),'Local.\r\nExtra.\r\n')
+  assert.deepEqual(await list(),[agents,pkg])
+})
+
+test('ambiguous suites need explicit selection and unrelated commands stay untouched',async t=>{
+  const scripts={test:'playwright test',ui:'playwright test --workers=2',acceptance:'node smoke'}
+  const {root,list,read}=await fixture(t,{[pkg]:withScripts(scripts)})
+  await assert.rejects(setup(root),/--script/)
+  assert.deepEqual(await list(),[pkg])
+  await setup(root,{script:'ui'})
+  assert.equal(await read(pkg),withScripts({...scripts,ui:prefix+scripts.ui}))
+  await assert.rejects(setup(root,{script:'test'}),/detach/)
+  await teardown(root)
+  assert.equal(await read(pkg),withScripts(scripts))
+})
+
+test('Python is opt-in and migrates cleanly from the legacy acceptance hook',async t=>{
+  for(const originals of [{},{acceptance:'node smoke'}]) {
+    const scripts={...originals,smoke:'python3 ../tools/workspace_smoke.py'}
+    const {root,read}=await fixture(t,{[pkg]:withScripts(scripts)})
+    await setup(root)
+    assert.match(await read(agents),/--script/)
+    assert.equal(JSON.parse(await read(meta)).version,1)
+    assert.match(await setup(root,{script:'smoke'}),/npm run smoke/)
+    await setup(root)
+    assert.match(await read(agents),/Python/)
+    assert.doesNotMatch(await read(agents),/tests\/acceptance\.mjs/)
+    assert.equal(await read(pkg),withScripts({...scripts,smoke:prefix+scripts.smoke}))
+    await teardown(root)
+    assert.equal(await read(pkg),withScripts(scripts))
+  }
+})
+
+test('invalid script selections, unsafe commands and lifecycle hooks leave no partial setup',async t=>{
+  const {root,write,read,list}=await fixture(t)
+  await assert.rejects(setup(root,{script:'missing'}),/package.json/)
+  assert.deepEqual(await list(),[])
+  const cmd='playwright test'
+  const rejected=['',null,42,'npx playwright test','npm run e2e','playwright test --list',
+    'playwright test --update-snapshots',cmd+' > out',cmd+'; exit 0',cmd+' | cat',
+    cmd+' && echo ok',cmd+' || true',cmd+'\necho ok',cmd+' --workers=$N',prefix+cmd,
+    'python3 -m pytest','python3 ./smoke.py --filter','python3 $(echo name).py']
+  for(const [script,scripts] of [
+    ...rejected.map(value=>['ui',{ui:value}]),
+    ...['','--silent','ui && other','x\ny','pretest','postinstall','install'].map(key=>[key,{[key]:cmd}]),
+    ['ui',{ui:cmd,preui:'node prep'}],['ui',{ui:cmd,postui:'cleanup'}],
+    ['missing',{test:cmd}],['toString',{}],[undefined,{ui:cmd,postui:'cleanup'}],
+    [undefined,{ui:cmd+' && other'}],[undefined,{ui:prefix+cmd}],[undefined,{ui:prefix+cmd,test:cmd}]
+  ]) {
+    const original=withScripts(scripts)
+    await write(pkg,original)
+    await assert.rejects(setup(root,{script}),undefined,original)
+    assert.deepEqual(await list(),[pkg])
+    assert.equal(await read(pkg),original)
+  }
+})
+
+test('edited commands cannot be silently adopted, replaced or restored on detach',async t=>{
+  for(const command of ['playwright test',prefix+'playwright test --workers=2',undefined]) {
+    const {root,write,read}=await fixture(t,{[pkg]:withScripts({test:'playwright test'})})
+    await setup(root)
+    const edited=withScripts({test:command,ui:'playwright test'})
+    await write(pkg,edited)
+    await assert.rejects(setup(root),/detach/)
+    if(command) assert.match(await teardown(root),/保留/)
+    else await teardown(root)
+    assert.equal(await read(pkg),edited)
+  }
+})
+
+test('an edited legacy hook prevents migration without changing the surrounding setup',async t=>{
+  const {root,write,read}=await fixture(t,{[pkg]:'{}'})
+  await setup(root)
+  const edited=withScripts({acceptance:'node custom',ui:'python ./ui.py'})
+  await write(pkg,edited)
+  const snapshot=()=>Promise.all([pkg,agents,skillFile,meta].map(read))
+  const before=await snapshot()
+  await assert.rejects(setup(root,{script:'ui'}),/detach/)
+  await assert.rejects(setup(root),/detach/)
+  assert.deepEqual(await snapshot(),before)
+  assert.match(await teardown(root),/保留/)
+  assert.equal(await read(pkg),edited)
+})
+
+test('changing the recorded name cannot transfer ownership to an identical command',async t=>{
+  const cmd='playwright test'
+  const {root,write,read}=await fixture(t,{[pkg]:withScripts({test:cmd})})
+  await setup(root)
+  const both=withScripts({test:prefix+cmd,ui:prefix+cmd})
+  await write(pkg,both)
+  await write(meta,JSON.stringify({...JSON.parse(await read(meta)),script:'ui'}))
+  await assert.rejects(setup(root),/detach/)
+  assert.match(await teardown(root),/保留/)
+  assert.equal(await read(pkg),both)
 })

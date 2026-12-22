@@ -29,7 +29,7 @@ function layer() {
   // Host-page styles must never let the overlay consume the target's click.
   host.style.setProperty('pointer-events', 'none', 'important');
   const style = element('style', '');
-  style.textContent = `
+  style.textContent = /* css */ `
     :host { all:initial!important; display:block!important; position:fixed!important; inset:0!important; z-index:2147483647!important;
       pointer-events:none!important; color:#242532!important; font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif!important }
     * { box-sizing:border-box }

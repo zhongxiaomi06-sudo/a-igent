@@ -25,7 +25,7 @@ try {
   assert.equal(readFileSync(join(dir,'SHA256SUMS'),'utf8'),expected,'Incorrect release checksums')
   assert.ok(readFileSync(join(root,'dist',sdk)).equals(readFileSync(join(dir,sdk))),'Published SDK differs from build')
   console.log('PASS published files',tag,'\n'+expected)
-  for(const suite of ['acceptance','maoe','e2e','products']) {
+  for(const suite of ['acceptance','playwright','maoe','e2e','products']) {
     execFileSync(process.execPath,[join(root,'test',suite+'.mjs'),join(dir,archive)],{cwd:root,stdio:'inherit'})
   }
 } finally {

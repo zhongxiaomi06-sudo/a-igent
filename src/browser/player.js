@@ -1,5 +1,6 @@
 import { play } from '../sdk/player.js'
-import { stepsFor } from '../sdk/overlay.js'
+import { button, element, stepsFor } from '../sdk/overlay.js'
+import { interactive } from '../sdk/targets.js'
 
 // This file is compiled separately. The only host data is the generated guide.
 const guide = __AIGENT_GUIDE__
@@ -9,8 +10,9 @@ function mount() {
   host.setAttribute('data-aigent','guide')
   const root = host.attachShadow({mode:'open'})
   const css = document.createElement('style')
-  css.textContent = `
-    :host{all:initial!important;position:fixed!important;right:16px!important;bottom:max(16px,env(safe-area-inset-bottom))!important;z-index:2147483646!important;display:block!important;color:#242437!important;font:14px/1.55 system-ui,sans-serif!important}
+  css.textContent = /* css */ `
+    :host{all:initial!important;position:fixed!important;right:16px!important;bottom:max(16px,env(safe-area-inset-bottom))!important;z-index:2147483646!important;display:block!important;color:#242437!important;font:14px/1.55 system-ui,sans-serif!important;pointer-events:none!important}
+    button,section{pointer-events:auto}
     :host([hidden]),[hidden]{display:none!important}
     button{font:inherit;font-weight:600;cursor:pointer;border:0;background:#6049e9;color:#fff;padding:11px 16px;border-radius:12px}
     button:hover{background:#5036da}button:focus-visible{outline:3px solid #bdb3ff;outline-offset:2px}
@@ -20,21 +22,13 @@ function mount() {
     h2{font-size:17px;margin:11px 0 5px}p{color:#626178;margin:0 0 16px;white-space:pre-wrap}
     .close{float:right;background:transparent;color:#797889;margin:-10px -9px 0 0;padding:5px 11px;font-size:20px}
     .start{width:100%}`
-  const el=(tag,text,cls='')=>{
-    const node=document.createElement(tag)
-    node.textContent=text
-    node.className=cls
-    if(tag==='button')node.type='button'
-    return node
-  }
-  const open=el('button','?  新手引导','open')
-  const panel=el('section','')
-  const close=el('button','×','close')
-  const title=el('h2',guide.title)
-  const info=el('p','')
-  const state=el('span','')
-  const start=el('button','开始引导','start')
-  close.setAttribute('aria-label','关闭')
+  const open=button('?  新手引导',null,'open')
+  const panel=element('section','')
+  const close=button('×',null,'close')
+  const title=element('h2','',guide.title)
+  const info=element('p','')
+  const state=element('span','')
+  const start=button('开始引导',null,'start')
   open.setAttribute('aria-label','新手引导')
   panel.setAttribute('aria-label','新手引导')
   panel.hidden=true
@@ -52,6 +46,16 @@ function mount() {
     panel.hidden=true
     open.hidden=false
     host.hidden=false
+    dock()
+  }
+  // Move just the launcher. Its original footprint must pass clicks through.
+  function dock(){
+    if(open.hidden || host.hidden)return
+    const {right,top,height}=host.getBoundingClientRect()
+    let lift=0
+    while(lift<120 && top>lift+68 &&
+      [22,70].some(x=>document.elementsFromPoint(right-x,top+height/2-lift).some(el=>el.matches(interactive)))) lift+=60
+    open.style.transform='translateY(-'+lift+'px)'
   }
   open.onclick=()=>{
     show('操作引导 · '+stepsFor(guide).length+' 步',guide.intro||'跟随高亮完成操作。你可以随时退出。','开始引导')
@@ -71,6 +75,8 @@ function mount() {
     }
   }
   document.body.appendChild(host)
+  addEventListener('resize',dock)
+  dock()
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true})
 else mount()

@@ -1,6 +1,6 @@
 {
   "name": "a-igent",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "在 Web 验收通过后自动生成并嵌入可跟随的新手引导",
   "private": true,
   "type": "module",
@@ -13,21 +13,27 @@
   "files": [
     "bin/",
     "src/*.mjs",
+    "src/playwright.d.mts",
+    "python/aigent.py",
     "src/sdk/*.js",
     "dist/*.js",
     "skills/a-igent/SKILL.md"
   ],
-  "bundleDependencies": ["playwright-core"],
+  "bundleDependencies": [
+    "playwright-core"
+  ],
   "exports": {
     ".": "./src/sdk/player.js",
-    "./recorder": "./src/sdk/recorder.js"
+    "./recorder": "./src/sdk/recorder.js",
+    "./playwright": "./src/playwright.mjs"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "prepack": "npm run build",
     "pack:release": "node scripts/package.mjs",
     "check": "npm run pack:release && npm test && node scripts/size.mjs && npm run bench",
-    "verify": "npm run check && npm run test:acceptance && npm run test:maoe && python3 test/sdk.py && npm run test:e2e && npm run test:products",
+    "verify": "npm run check && npm run test:acceptance && npm run test:playwright && npm run test:maoe && python3 test/sdk.py && npm run test:e2e && npm run test:products",
+    "test:playwright": "node test/playwright.mjs",
     "test:acceptance": "node test/acceptance.mjs",
     "test:maoe": "node test/maoe.mjs",
     "test": "node --test test/*.test.mjs",
@@ -39,6 +45,7 @@
     "playwright-core": "1.66.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "esbuild": "0.28.2",
     "gpt-tokenizer": "4.1.2"
   }
